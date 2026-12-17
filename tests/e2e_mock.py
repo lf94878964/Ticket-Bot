@@ -1,5 +1,5 @@
 """端到端測試：啟動模擬 Discord (REST + Gateway)，跑完整客服單流程。
-用法: cargo build && python3 tests/e2e_mock.py   (需安裝 python/requirements.txt)
+用法: cargo build --features bot && python3 tests/e2e_mock.py   (需安裝 python/requirements.txt)
 """
 import asyncio, datetime, itertools, json, os, pathlib, shutil, subprocess, sys, tempfile, time
 from aiohttp import web, WSMsgType

@@ -1,3 +1,5 @@
+#![cfg(feature = "bot")]
+
 pub mod app;
 pub mod banlist;
 pub mod commands;

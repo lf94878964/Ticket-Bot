@@ -9,10 +9,10 @@ Rust 主體；HTML 對話紀錄由 Python `chat_exporter` 產生（失敗時自�
     cp .env.example .env                 # 填 DISCORD_TOKEN 等
     cp config.example.toml config.toml   # 設定起始編號、主機器人 ID
     cp permissions.example.json permissions.json   # 檢查總管理員名單
-    cargo run --release                  # git 同步 → 編譯 → 啟動
+    cargo run --release                  # 只編譯極小的 launcher → start.sh 下載最新 Release → 啟動
 
-程式要放在你的 GitHub repo 裡（或空目錄並設定 GIT_REPO_URL）。
-本機開發請設 `SKIP_GIT_SYNC=1`，否則衝突時本地修改會被遠端覆蓋、未追蹤且未忽略的檔案會被刪除。
+機器人本體由 GitHub Actions 編譯（推 `v*` tag 觸發），主機開機時 `start.sh` 會下載最新 Release，主機上不需要編譯。
+私有 repo 請在 `.env` 設定 `GITHUB_TOKEN`；本機開發請用 `cargo run --release --features bot --bin ticket-bot`，或設 `SKIP_UPDATE=1`。
 用 Linux venv 時把 PYTHON_BIN 指到 venv 的 python。
 
 ## Discord 端設定（必做）
@@ -77,5 +77,5 @@ Slash：`/客服 認領|資訊|發送|加入|移除|交接|關閉`、
 申訴流程、補償規則、合作規範目前是**草稿**，上線前請換成正式條文。
 
 ## 測試
-    cargo test
-    cargo build && python3 tests/e2e_mock.py   # 模擬 Discord 跑完整流程
+    cargo test --features bot
+    cargo build --features bot && python3 tests/e2e_mock.py   # 模擬 Discord 跑完整流程
