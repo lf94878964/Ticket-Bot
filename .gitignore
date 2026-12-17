@@ -3,3 +3,4 @@
 .env
 config.toml
 __pycache__/
+*.bat
