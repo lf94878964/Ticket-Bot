@@ -1,0 +1,133 @@
+# 所有對外文字。改完後用 c>reload 即可套用，不需重啟。{name} 這類為代入變數，請保留。
+
+[panel]
+title = "千恋万花機器人客服單系統"
+body = """
+請依需求點擊下方按鈕開立客服單。
+
+違規申訴：對停權或其他處分提出申訴
+申請補償：柚子幣、傻幣、投票獎勵等補償
+合作申請：伺服器合作洽談
+其他案件：以上類別之外的問題
+
+開單前請先詳閱使用與遊玩守則。濫用客服單者將予以停權。
+"""
+btn_appeal = "違規申訴"
+btn_comp = "申請補償"
+btn_partner = "合作申請"
+btn_other = "其他案件"
+
+[common]
+waiting = "查詢中，請稍候。"
+suspended = "您已被停止使用客服單系統。原因：{reason}"
+too_many = "您已有尚未結案的同類型客服單：{threads}"
+expired = "這份申請已失效，請回到面板重新操作。"
+no_permission = "您無權使用此功能。"
+error = "處理失敗，請稍後再試或聯繫管理人員。"
+confirm_hint = "請確認以下內容，確認後才會正式開單。"
+too_large = "附件總大小超過 8MB，請壓縮或減少檔案後重新填寫。"
+need_file = "請至少上傳一個附件。"
+bad_amount = "金額只能填數字（最多 12 位）。"
+too_short = "「{field}」字數需介於 {min} 到 {max} 字（目前 {len} 字）。"
+opened = "客服單已建立：<#{thread}>"
+btn_retry = "重新填寫"
+btn_edit = "修改內容"
+btn_cancel = "取消"
+cancelled = "已取消。"
+agree_label = "同意事項（必選）"
+
+[appeal]
+process = """
+**申訴流程（請依實際守則修改本段）**
+1. 僅受處分本人可申訴；分帳申訴需附上與受處分帳號的關聯證明。伺服器申訴須由具管理員權限者提出並證明身分。
+2. 期限：自處分日隔日 00:00（UTC+8）起 {days} 天內。
+3. 舉證：請附上能支持您理由的截圖或檔案（最多 10 個，合計 8MB），例如完整對話截圖、時間點、相關訊息連結。
+4. 送出後按「確認開單申訴」建立客服單，可在討論串內補充資料。
+5. 結果可能為撤銷、維持、變更或駁回；相同理由不得重複申訴。
+"""
+info = "**停權原因**：{reason}\n**停權時間**：<t:{at}:F>\n**申訴期限**：<t:{deadline}:F> 前"
+eligible = "您目前在申訴期限內，可提出申訴。"
+no_record = "查無您的停權紀錄，無法提出一般申訴。"
+expired_window = "已超過申訴期限，無法提出一般申訴。"
+blocked = "此處分註明不可申訴，無法提出一般申訴。"
+fetch_failed = "目前無法取得停權資料，請稍後再試。"
+special_warning = "除非情況特殊，使用「特殊事由申訴」的案件一律予以駁回。"
+btn_fill = "填寫申訴材料"
+btn_special = "特殊事由申訴"
+modal_title = "違規申訴"
+modal_special_title = "特殊事由申訴"
+reason = "申訴理由"
+special_reason = "為何申請特殊事由申訴"
+special_reason_desc = "請詳細說明，50 到 300 字。非特殊情況一律駁回。"
+evidence = "相關證據（選填）"
+evidence_desc = "最多 10 個附件，合計 8MB"
+note = "備註（選填）"
+agree = "我已詳細閱讀且同意使用與遊玩守則附則B申訴規則"
+confirm = "確認開單申訴"
+
+[comp]
+intro = """
+**補償申請（請依實際補償規則修改本段）**
+請先選擇補償種類，再填寫資料。須附上至少一項圖片證據。
+"""
+select = "選擇補償種類"
+types = ["柚子幣補償申請", "傻幣補償申請", "投票獎勵未發放補償申請", "其他補償申請"]
+modal_title = "申請補償"
+target = "申請補償對象"
+period = "發生時間段（選填）"
+amount = "欲申請之柚子幣金額（選填）"
+evidence = "圖片證據證明"
+evidence_desc = "至少 1 個、最多 10 個，合計 8MB"
+agree = "我已詳細閱讀且同意補償規則"
+confirm = "確認開單申請補償"
+
+[partner]
+intro = """
+**合作申請（請依實際合作規範修改本段）**
+邀請連結須為 Discord 官方永久邀請連結。
+"""
+btn_fill = "填寫合作申請"
+modal_title = "合作申請"
+invite = "合作伺服器永久邀請連結"
+promo = "合作宣傳文"
+agree_rules = "我詳細閱讀且同意合作規範"
+agree_rep = "我是該伺服器的合作代表"
+bad_link = "邀請連結格式不正確，僅接受 discord.gg 或 discord.com/invite 官方連結。"
+invalid_invite = "無法讀取此邀請連結，請確認連結有效且指向伺服器。"
+not_permanent = "此邀請連結有使用期限（{expires}），請補正為永久邀請連結後重新送出。"
+confirm = "確認開單申請合作"
+
+[other]
+intro = "請填寫您要詢問或回報的事項。"
+btn_fill = "填寫內容"
+modal_title = "其他案件"
+subject = "主旨"
+detail = "詳細說明"
+evidence = "附件（選填）"
+evidence_desc = "最多 10 個附件，合計 8MB"
+confirm = "確認開單"
+
+[ticket]
+welcome = "客服人員將儘速回覆您的問題，請稍等。您可以在此討論串繼續輸入更多資訊。"
+btn_close = "關閉客服單"
+btn_close_reason = "有原因的關閉客服單"
+confirm_close = "確定要關閉這張客服單嗎？"
+btn_confirm = "確認"
+close_modal_title = "關閉客服單"
+close_reason = "關單原因"
+closing = "客服單關閉中，正在產生對話紀錄。"
+already_closed = "這張客服單已經關閉或正在關閉中。"
+left_notice = "<@{user}> 已在開單期間退出伺服器。"
+btn_left_close = "關單"
+btn_left_ban = "停權並立即關單"
+left_ban_reason = "開單期間退出伺服器，視為濫用客服予以停權"
+confirm_ban = "確定要停權並關閉這張客服單嗎？"
+
+[feedback]
+dm = "您的客服單 {id}（{kind}）已結案。\n關單原因：{reason}\n\n請點選星數評價本次客服服務態度。"
+rated = "感謝您的評價：{stars}\n歡迎再填寫事後問卷。"
+btn_survey = "填寫問卷調查"
+modal_title = "事後問卷"
+question = "對本次客服單的感想或建議"
+done = "感謝您的回饋，問卷已送出。"
+used = "此項目已填寫過。"
