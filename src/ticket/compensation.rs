@@ -39,6 +39,9 @@ pub async fn type_selected(app: &App, it: &Interaction) -> anyhow::Result<()> {
     };
     let mut d = app.store.new_draft(it.user_id, Kind::Compensation).await?;
     d.inputs.insert("type".into(), kind_name);
+    if let Some(currency) = ["yuzu", "silly"].get(index) {
+        d.inputs.insert("currency".into(), currency.to_string());
+    }
     app.store.save_draft(d.clone()).await?;
     it.modal(&app.rest, form(app, &d)).await
 }

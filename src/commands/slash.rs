@@ -76,6 +76,11 @@ pub async fn handle(app: &App, it: &Interaction) -> anyhow::Result<()> {
     let Some(cmd) = parse(&it.data) else { return Ok(()) };
     it.defer(&app.rest).await?;
     let ctx = Ctx { user: it.user_id, roles: it.roles.clone(), channel: it.channel_id };
+    let close_after = actions::pending_close(app, &ctx, &cmd).await;
     let answer = actions::run(app, &ctx, cmd).await?;
-    it.edit(&app.rest, json!({"content": crate::util::truncate(&answer, 2000)})).await
+    it.edit(&app.rest, json!({"content": crate::util::truncate(&answer, 2000)})).await?;
+    if let Some((id, reason)) = close_after {
+        crate::ticket::close::close(app, &id, ctx.user, Some(reason)).await?;
+    }
+    Ok(())
 }

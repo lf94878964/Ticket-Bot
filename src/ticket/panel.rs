@@ -8,10 +8,10 @@ pub async fn publish(app: &App, force: bool) -> anyhow::Result<()> {
     let body = json!({
         "embeds": [{"title": t.t("panel.title"), "description": t.t("panel.body"), "color": 0x5865F2}],
         "components": [row(vec![
-            button("panel:appeal", &t.t("panel.btn_appeal"), DANGER),
-            button("panel:comp", &t.t("panel.btn_comp"), SUCCESS),
-            button("panel:partner", &t.t("panel.btn_partner"), PRIMARY),
-            button("panel:other", &t.t("panel.btn_other"), SECONDARY),
+            t.button("panel:appeal", "panel.btn_appeal", "panel_appeal", DANGER),
+            t.button("panel:comp", "panel.btn_comp", "panel_comp", SUCCESS),
+            t.button("panel:partner", "panel.btn_partner", "panel_partner", PRIMARY),
+            t.button("panel:other", "panel.btn_other", "panel_other", SECONDARY),
         ])]
     });
     let channel = app.cfg.channels.panel;

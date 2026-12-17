@@ -8,7 +8,7 @@ pub async fn start(app: &App, it: &Interaction) -> anyhow::Result<()> {
     let d = app.store.new_draft(it.user_id, Kind::Other).await?;
     it.reply(&app.rest, json!({
         "content": app.texts.t("other.intro"),
-        "components": [row(vec![button(format!("ot_form:{}", d.id), &app.texts.t("other.btn_fill"), PRIMARY)])]
+        "components": [row(vec![app.texts.button(format!("ot_form:{}", d.id), "other.btn_fill", "other_fill", PRIMARY)])]
     })).await
 }
 

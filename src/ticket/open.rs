@@ -54,9 +54,9 @@ pub async fn show_confirm(app: &App, it: &Interaction, draft: &Draft, confirm_ke
         "content": format!("{}\n{extra}", t.t("common.confirm_hint")),
         "embeds": fields_embed(draft.kind.label(), &fields),
         "components": [row(vec![
-            button(format!("confirm:{}", draft.id), &t.t(confirm_key), SUCCESS),
-            button(edit_id, &t.t("common.btn_edit"), SECONDARY),
-            button(format!("discard:{}", draft.id), &t.t("common.btn_cancel"), SECONDARY),
+            t.button(format!("confirm:{}", draft.id), confirm_key, "confirm_open", SUCCESS),
+            t.button(edit_id, "common.btn_edit", "edit", SECONDARY),
+            t.button(format!("discard:{}", draft.id), "common.btn_cancel", "cancel", SECONDARY),
         ])]
     })).await
 }
@@ -65,7 +65,7 @@ pub async fn show_confirm(app: &App, it: &Interaction, draft: &Draft, confirm_ke
 pub async fn show_retry(app: &App, it: &Interaction, message: &str, edit_id: String) -> anyhow::Result<()> {
     it.edit(&app.rest, json!({
         "content": message,
-        "components": [row(vec![button(edit_id, &app.texts.t("common.btn_retry"), PRIMARY)])]
+        "components": [row(vec![app.texts.button(edit_id, "common.btn_retry", "retry", PRIMARY)])]
     })).await
 }
 
@@ -143,10 +143,14 @@ async fn fill_thread(app: &App, it: &Interaction, draft: &Draft, ticket_id: &str
         let mut body = json!({"embeds": [embed]});
         let last = i + 1 == count;
         if last {
-            body["components"] = json!([row(vec![
-                button(format!("close:{ticket_id}"), &t.t("ticket.btn_close"), DANGER),
-                button(format!("close_r:{ticket_id}"), &t.t("ticket.btn_close_reason"), SECONDARY),
-            ])]);
+            let mut buttons = vec![
+                t.button(format!("close:{ticket_id}"), "ticket.btn_close", "close", DANGER),
+                t.button(format!("close_r:{ticket_id}"), "ticket.btn_close_reason", "close_reason", SECONDARY),
+            ];
+            if draft.input("currency").is_some() {
+                buttons.push(t.button(format!("capprove:{ticket_id}"), "approve.btn", "comp_approve", SUCCESS));
+            }
+            body["components"] = json!([row(buttons)]);
         }
         app.rest.send_message(thread, body, if last { &files } else { &[] }).await?;
     }
@@ -165,6 +169,9 @@ async fn fill_thread(app: &App, it: &Interaction, draft: &Draft, ticket_id: &str
         attachments: draft.attachments.clone(), participants: vec![], assignee: None,
         closed_by: None, closed_at: None, close_reason: None, rating: None, survey: None,
         log_message_id: None, log_thread_id: None, dm_failed: false, left_notified: false, history: vec![],
+        currency: draft.input("currency").map(String::from),
+        requested_amount: draft.input("amount").and_then(|a| a.parse().ok()),
+        compensation: None, followup_deadline: None,
     };
     ticket.log(it.user_id, "開單");
     if draft.kind == Kind::SpecialAppeal {

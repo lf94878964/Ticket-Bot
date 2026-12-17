@@ -42,9 +42,9 @@ async fn show_entry(app: &App, it: &Interaction, ban: Option<(Ban, i64)>, status
     lines.push(t.f("appeal.process", &[("days", &app.cfg.appeal.window_days.to_string())]));
     let btn = if special {
         lines.push(format!("**{}**", t.t("appeal.special_warning")));
-        button(format!("ap_form:{}", draft.id), &t.t("appeal.btn_special"), DANGER)
+        t.button(format!("ap_form:{}", draft.id), "appeal.btn_special", "appeal_special", DANGER)
     } else {
-        button(format!("ap_form:{}", draft.id), &t.t("appeal.btn_fill"), PRIMARY)
+        t.button(format!("ap_form:{}", draft.id), "appeal.btn_fill", "appeal_fill", PRIMARY)
     };
     it.edit(&app.rest, json!({"content": util::truncate(&lines.join("\n\n"), 2000), "components": [row(vec![btn])]})).await
 }

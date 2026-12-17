@@ -7,7 +7,8 @@ Rust 主體；HTML 對話紀錄由 Python `chat_exporter` 產生（失敗時自�
 
     pip install -r python/requirements.txt
     cp .env.example .env                 # 填 DISCORD_TOKEN 等
-    cp config.example.toml config.toml   # 檢查總管理員名單
+    cp config.example.toml config.toml   # 設定起始編號、主機器人 ID
+    cp permissions.example.json permissions.json   # 檢查總管理員名單
     cargo run --release                  # git 同步 → 編譯 → 啟動
 
 程式要放在你的 GitHub repo 裡（或空目錄並設定 GIT_REPO_URL）。
@@ -23,14 +24,36 @@ Rust 主體；HTML 對話紀錄由 Python `chat_exporter` 產生（失敗時自�
 - 後台頻道：傳送訊息、附加檔案、建立公開討論串、在討論串傳送訊息。
 - `suspend.action` 設為 guild/both 時需要「停權成員」權限。
 
-## 權限
-| 級別 | 來源 | 預設可做 |
-|---|---|---|
-| 總管理員 | config `super_admins` | 全部，含前綴指令 |
-| 管理員 | config、身分組、`人員新增` | 客服功能 + 移除、交接、查紀錄、停權 |
-| 客服 | 客服身分組、config、`人員新增` | 認領、資訊、發送、加入、關單、退群停權 |
+## 權限 (permissions.json)
+總管理員 `super_admins`、管理員 `admins`/`admin_roles`、客服 `supports`/`support_roles`。
+`actions` 是各動作最低級別，`prefix_min_level` 是前綴指令門檻。ID 建議寫成字串。
+手動修改後用 `c>reload`；格式錯誤或 `super_admins` 為空時保留舊設定。`staff add/remove` 指令也寫入此檔。
+此檔不進 git。
 
-各動作門檻在 `config.toml` 的 `[permissions]`。
+## 起始編號
+`config.toml` 的 `[tickets] start_number`，例如舊機器人到 350 號就填 351。
+`c>reload` 立即套用；只會往上調，不會和既有工單撞號。
+
+## Emoji
+`texts/zh-TW.toml` 的 `[emoji]`，留空不使用。自訂表符需來自機器人所在的伺服器。
+
+## 批准補償
+只有柚子幣、傻幣申請會出現「批准補償申請」按鈕（需管理員）。`[compensation] main_bot_id` 必填。
+送出的訊息：
+
+    ### 管理員已批准補償申請
+    - 申請：`開單者ID`
+    - 種類：`yuzu` 或 `silly`
+    - 金額：`數字`
+
+主機器人在同一討論串「發新訊息」回覆：成功需含「已執行補償」與「狀態碼：200」；其他狀態碼視為失敗，可重新批准。
+10 分鐘沒有回覆時可重送（先確認是否已入帳）。
+成功後詢問開單者，`auto_close_seconds` 秒內沒按按鈕也沒留言就自動關單。
+
+**主機器人端**：請驗證訊息作者是本客服機器人、且討論串的父頻道是面板頻道，才可入帳，否則任何人貼同樣文字都可能領到補償。
+
+## 從前一版升級
+`config.toml` 請依新範例重建（人員名單移到 `permissions.json`）；`data/` 可沿用。
 
 ## 指令
 Slash：`/客服 認領|資訊|發送|加入|移除|交接|關閉`、

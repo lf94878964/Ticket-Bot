@@ -20,8 +20,8 @@ pub async fn handle(app: &Arc<App>, it: &Interaction, action: &str, id: &str) ->
     let confirm = |yes: String, text: String| json!({
         "content": text,
         "components": [row(vec![
-            button(yes, &t.t("ticket.btn_confirm"), DANGER),
-            button("dismiss", &t.t("common.btn_cancel"), SECONDARY),
+            t.button(yes, "ticket.btn_confirm", "confirm", DANGER),
+            t.button("dismiss", "common.btn_cancel", "cancel", SECONDARY),
         ])]
     });
     match action {
@@ -114,7 +114,24 @@ async fn finish(app: &App, ticket: &Ticket, by: u64, reason: Option<String>) -> 
         app.store.update_ticket(&closed.id, |t| { t.dm_failed = true; true }).await?;
         super::backend::sync(app, &closed.id).await.ok();
     }
-    app.rest.modify_channel(closed.thread_id, json!({"archived": true, "locked": true})).await
-        .unwrap_or_else(|e| tracing::warn!("封存討論串失敗: {e}"));
+    // 必須是最後一步：之後任何發到討論串的訊息都會讓它重新開啟
+    lock_and_archive(app, &closed).await;
     Ok(())
+}
+
+async fn lock_and_archive(app: &App, t: &Ticket) {
+    let body = json!({"locked": true, "archived": true});
+    let mut last = None;
+    for attempt in 0..3u64 {
+        match app.rest.modify_channel(t.thread_id, body.clone()).await {
+            Ok(()) => return,
+            Err(e) => last = Some(e),
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(attempt + 1)).await;
+    }
+    let e = last.map(|e| e.to_string()).unwrap_or_default();
+    tracing::error!("鎖定/封存討論串失敗: {e}");
+    app.rest.send_message(app.cfg.channels.backend, json!({
+        "content": format!("{} 無法鎖定並關閉討論串 <#{}>，請確認機器人有「管理討論串」權限。", t.id, t.thread_id)
+    }), &[]).await.ok();
 }

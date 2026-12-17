@@ -66,7 +66,11 @@ async fn dispatch(app: &Arc<App>, kind: &str, d: Value) -> anyhow::Result<()> {
                 return Err(e);
             }
         }
-        "MESSAGE_CREATE" => commands::prefix::handle(app, &d).await?,
+        "MESSAGE_CREATE" => {
+            ticket::approve::main_bot_message(app, &d).await?;
+            ticket::followup::opener_message(app, &d).await?;
+            commands::prefix::handle(app, &d).await?
+        }
         "GUILD_MEMBER_REMOVE" => {
             if let (Some(guild), Some(user)) = (snowflake(&d["guild_id"]), snowflake(&d["user"]["id"])) {
                 ticket::leave::member_left(app, guild, user).await?;
@@ -108,6 +112,10 @@ async fn route(app: &Arc<App>, it: &Interaction) -> anyhow::Result<()> {
         "close" | "close_yes" | "close_r" | "close_rm" | "lclose" | "lclose_yes" | "lban" | "lban_yes" | "dismiss" => {
             ticket::close::handle(app, it, action, arg).await
         }
+        "capprove" => ticket::approve::clicked(app, it, arg).await,
+        "capprove_m" => ticket::approve::submitted(app, it, arg).await,
+        "fu_done" => ticket::followup::done(app, it, arg).await,
+        "fu_more" => ticket::followup::more(app, it, arg).await,
         "rate" => ticket::feedback::rate(app, it, arg, arg2).await,
         "survey" => ticket::feedback::survey_modal(app, it, arg).await,
         "survey_m" => ticket::feedback::survey_submitted(app, it, arg).await,

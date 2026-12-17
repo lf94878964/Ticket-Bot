@@ -1,9 +1,9 @@
 //! 後台頻道的紀錄訊息：每張單一則，狀態改變時就地更新。
 use serde_json::{json, Value};
 
-use crate::{app::App, discord::{components::*, interaction::snowflake, rest::{is_not_found, Upload}}, store::{Status, Ticket}, util};
+use crate::{app::App, discord::{components::*, interaction::snowflake, rest::{is_not_found, Upload}}, store::{ticket::CompStatus, Status, Ticket}, util};
 
-fn render(t: &Ticket) -> Value {
+fn render(app: &App, t: &Ticket) -> Value {
     let status = match t.status { Status::Open => "處理中", Status::Closing => "關閉中", Status::Closed => "已結案" };
     let mention = |u: Option<u64>| u.map_or("無".into(), |u| format!("<@{u}>"));
     let mut fields = vec![
@@ -12,6 +12,10 @@ fn render(t: &Ticket) -> Value {
         json!({"name": "負責客服", "value": mention(t.assignee), "inline": true}),
         json!({"name": "開單時間", "value": format!("<t:{}:f>", t.created_at), "inline": true}),
     ];
+    if let Some(c) = &t.compensation {
+        let state = match c.status { CompStatus::Pending => "等待入帳", CompStatus::Done => "已入帳", CompStatus::Failed => "執行失敗" };
+        fields.push(json!({"name": "補償", "value": format!("{} {}\n{state}\n批准：<@{}>", c.amount, t.currency.as_deref().unwrap_or("?"), c.approved_by), "inline": true}));
+    }
     if let Some(at) = t.closed_at {
         fields.push(json!({"name": "關單", "value": format!("<t:{at}:f>\n{}", mention(t.closed_by)), "inline": true}));
         fields.push(json!({"name": "關單原因", "value": util::truncate(t.close_reason.as_deref().unwrap_or("未填寫"), 1024)}));
@@ -25,8 +29,8 @@ fn render(t: &Ticket) -> Value {
             "color": if t.status == Status::Closed { 0x747F8D } else { 0x57F287 },
             "fields": fields,
         }],
-        "components": [row(vec![link_button(
-            &format!("https://discord.com/channels/{}/{}", t.guild_id, t.thread_id), "前往討論串")])]
+        "components": [row(vec![app.texts.link(
+            &format!("https://discord.com/channels/{}/{}", t.guild_id, t.thread_id), "backend.btn_thread", "thread_link")])]
     })
 }
 
@@ -34,13 +38,13 @@ pub async fn sync(app: &App, ticket_id: &str) -> anyhow::Result<()> {
     let Some(t) = app.store.ticket(ticket_id).await else { return Ok(()) };
     let channel = app.cfg.channels.backend;
     if let Some(message) = t.log_message_id {
-        match app.rest.edit_message(channel, message, render(&t)).await {
+        match app.rest.edit_message(channel, message, render(app, &t)).await {
             Ok(_) => return Ok(()),
             Err(e) if is_not_found(&e) => {} // 被刪掉就重發
             Err(e) => return Err(e),
         }
     }
-    let sent = app.rest.send_message(channel, render(&t), &[]).await?;
+    let sent = app.rest.send_message(channel, render(app, &t), &[]).await?;
     let id = snowflake(&sent["id"]);
     app.store.update_ticket(ticket_id, |t| { t.log_message_id = id; t.log_thread_id = None; true }).await?;
     Ok(())

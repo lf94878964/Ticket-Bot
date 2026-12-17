@@ -3,13 +3,15 @@ use std::{path::PathBuf, sync::{Arc, OnceLock}, time::Duration};
 
 use anyhow::{Context, Result};
 
-use crate::{commands, config::Config, discord::{gateway, interaction::snowflake, rest::Rest}, perm::{self, Level}, store::Store, texts::Texts, ticket};
+use crate::{commands, config::Config, discord::{gateway, interaction::snowflake, rest::Rest}, perm::{Level, Permissions}, store::Store, texts::Texts, ticket};
 
 pub struct App {
     pub cfg: Config,
     pub texts: Texts,
     pub rest: Rest,
     pub store: Store,
+    pub perms: Permissions,
+    pub cfg_path: PathBuf,
     pub token: String,
     pub app_id: OnceLock<u64>,
     pub guild_id: OnceLock<u64>,
@@ -17,11 +19,11 @@ pub struct App {
 
 impl App {
     pub async fn level(&self, user: u64, roles: &[u64]) -> Level {
-        perm::level_of(&self.cfg, &self.store.staff().await, user, roles)
+        self.perms.get().level_of(user, roles)
     }
 
     pub async fn allowed(&self, user: u64, roles: &[u64], action: &str) -> bool {
-        self.level(user, roles).await >= self.cfg.required(action)
+        self.level(user, roles).await >= self.perms.get().required(action)
     }
 
     /// 第一次 READY 時執行一次性工作 (重連不重複)。
@@ -35,6 +37,7 @@ impl App {
         commands::slash::register(self).await?;
         ticket::panel::publish(self, false).await?;
         ticket::leave::reconcile(self).await;
+        ticket::followup::resume(self).await;
         let app = self.clone();
         tokio::spawn(async move {
             loop {
@@ -54,7 +57,9 @@ pub async fn run() -> Result<()> {
     let app = Arc::new(App {
         rest: Rest::new(cfg.endpoints.api.clone(), token.clone())?,
         texts: Texts::load("texts/zh-TW.toml".into())?,
-        store: Store::open(data_dir)?,
+        store: Store::open(data_dir, cfg.tickets.start_number)?,
+        perms: Permissions::load(std::env::var("PERMISSIONS_PATH").unwrap_or_else(|_| "permissions.json".into()).into())?,
+        cfg_path: cfg_path.clone().into(),
         token: token.clone(),
         cfg,
         app_id: OnceLock::new(),

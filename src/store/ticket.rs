@@ -34,6 +34,19 @@ pub struct Attachment { pub filename: String, pub size: u64 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LogEntry { pub at: i64, pub actor: u64, pub action: String }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum CompStatus { Pending, Done, Failed }
+
+/// 補償批准流程
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Compensation {
+    pub status: CompStatus,
+    pub amount: u64,
+    pub approved_by: u64,
+    pub sent_at: i64,
+    #[serde(default)] pub code: Option<u64>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Ticket {
     pub id: String,
@@ -58,6 +71,12 @@ pub struct Ticket {
     #[serde(default)] pub dm_failed: bool,
     #[serde(default)] pub left_notified: bool,
     #[serde(default)] pub history: Vec<LogEntry>,
+    /// "yuzu" / "silly"；其他類型為 None
+    #[serde(default)] pub currency: Option<String>,
+    #[serde(default)] pub requested_amount: Option<u64>,
+    #[serde(default)] pub compensation: Option<Compensation>,
+    /// 「還有其他問題嗎」的自動關單期限
+    #[serde(default)] pub followup_deadline: Option<i64>,
 }
 
 impl Ticket {

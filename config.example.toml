@@ -5,39 +5,10 @@ backend = 1467036762076348478      # 客服單後台紀錄
 no_prefix = [1444639518824333313, 1484892605291430068, 1442072577886654637]
 
 [roles]
-support = 1441247949169365133      # 開單時標注並拉入；視為「客服」
-admin = []                         # 視為「管理員」的身分組
-
-[staff]
-# 總管理員 (初始值取自你的 op.py，請自行刪減)
-super_admins = [
-  1356782484565790840, 1106214801111265332, 362236724912324608,
-  964849855396741130, 849221915856207895, 682208921921912863,
-  1091609120609677322, 1376082426794737738, 1477125729530548386,
-  1539165517670121535,
-]
-admins = []
-supports = []
+support = 1441247949169365133      # 開單/需要客服時標注的身分組 (權限請改 permissions.json)
 
 [commands]
 prefix = "c>"
-# 使用前綴指令所需最低級別: support / admin / super
-prefix_min_level = "super"
-
-[permissions]                      # 各動作最低級別: support / admin / super
-claim = "support"
-info = "support"
-send = "support"
-add = "support"
-close = "support"
-remove = "admin"
-transfer = "admin"
-history = "admin"
-suspend = "admin"
-left_suspend = "support"           # 退群面板上的「停權並立即關單」
-panel = "super"
-staff = "super"
-reload = "super"
 
 [appeal]
 ban_url = "https://dcapi.murasamebot.com/ban.json"
@@ -46,6 +17,11 @@ blocked_keywords = ["不可申訴", "不可上訴", "不得申訴", "不得上�
 
 [tickets]
 max_open_per_type = 1              # 每人每類型同時最多幾張未結單
+start_number = 1                   # 工單起始編號，例如舊機器人到 350 號就填 351。改完用 c>reload
+
+[compensation]
+main_bot_id = 0                    # 必填：回報入帳結果的主機器人使用者 ID
+auto_close_seconds = 30            # 入帳後詢問，逾時自動關單
 
 [suspend]
 # ticket = 只禁止再開客服單; guild = 只停權(ban)出伺服器; both = 兩者

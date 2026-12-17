@@ -5,7 +5,9 @@ use crate::{app::App, discord::{components::*, interaction::Interaction, rest::U
 
 pub async fn send_dm(app: &App, t: &Ticket, transcript: Upload) -> anyhow::Result<()> {
     let dm = app.rest.open_dm(t.opener_id).await?;
-    let stars = (1..=5).map(|n| button(format!("rate:{}:{n}", t.id), &format!("{n}⭐"), SECONDARY)).collect();
+    // 沒設定 emoji 時改用文字，按鈕才看得懂
+    let unit = if app.texts.emoji("rate").is_some() { "" } else { "星" };
+    let stars = (1..=5).map(|n| app.texts.button_text(format!("rate:{}:{n}", t.id), &format!("{n}{unit}"), "rate", SECONDARY)).collect();
     let content = app.texts.f("feedback.dm", &[
         ("id", &t.id), ("kind", t.kind.label()),
         ("reason", &crate::util::truncate(t.close_reason.as_deref().unwrap_or("未填寫"), 1000)),
@@ -31,7 +33,7 @@ pub async fn rate(app: &App, it: &Interaction, id: &str, stars: &str) -> anyhow:
     }
     it.update(&app.rest, json!({
         "content": app.texts.f("feedback.rated", &[("stars", &"⭐".repeat(n.into()))]),
-        "components": [row(vec![button(format!("survey:{id}"), &app.texts.t("feedback.btn_survey"), PRIMARY)])]
+        "components": [row(vec![app.texts.button(format!("survey:{id}"), "feedback.btn_survey", "survey", PRIMARY)])]
     })).await?;
     super::backend::sync(app, id).await
 }

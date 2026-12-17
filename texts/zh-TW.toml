@@ -1,5 +1,32 @@
 # 所有對外文字。改完後用 c>reload 即可套用，不需重啟。{name} 這類為代入變數，請保留。
 
+# 按鈕 emoji。留空 "" 表示不使用。
+# 可填 Unicode emoji (例: "🎫") 或伺服器自訂表符 (例: "<:name:123456789012345678>"、動態 "<a:name:id>")
+[emoji]
+panel_appeal = ""
+panel_comp = ""
+panel_partner = ""
+panel_other = ""
+appeal_fill = ""
+appeal_special = ""
+partner_fill = ""
+other_fill = ""
+confirm_open = ""
+edit = ""
+cancel = ""
+retry = ""
+close = ""
+close_reason = ""
+confirm = ""
+left_close = ""
+left_ban = ""
+rate = "⭐"
+survey = ""
+thread_link = ""
+comp_approve = ""
+followup_done = ""
+followup_more = ""
+
 [panel]
 title = "千恋万花機器人客服單系統"
 body = """
@@ -81,6 +108,7 @@ intro = """
 https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/8-%E8%A3%9C%E5%84%9F%E8%A6%8F%E5%89%87
 """
 select = "選擇補償種類"
+# 順序固定：第 1 項=柚子幣(yuzu)、第 2 項=傻幣(silly)，只有這兩項會出現批准按鈕
 types = ["柚子幣補償申請", "傻幣補償申請", "投票獎勵未發放補償申請", "其他補償申請"]
 modal_title = "申請補償"
 target = "申請補償對象"
@@ -118,6 +146,31 @@ detail = "詳細說明"
 evidence = "附件（選填）"
 evidence_desc = "最多 10 個附件，合計 8MB"
 confirm = "確認開單"
+
+[approve]
+btn = "批准補償申請"
+modal_title = "批准補償申請"
+amount = "核准金額"
+retry_warning = "上次送出後尚未收到主機器人回覆。重送前請先確認是否已入帳，避免重複發放。"
+bad_amount = "金額必須是大於 0 的整數（最多 12 位）。"
+not_configured = "尚未在 config.toml 設定 compensation.main_bot_id，無法批准。"
+pending = "已送出批准訊息，正在等待主機器人回覆。"
+done = "這張申請已完成入帳，不可重複批准。"
+sent = "已送出批准訊息。"
+failed = "<@&{role}> 補償執行失敗（狀態碼：{code}）。請確認原因後，可再次按「批准補償申請」。"
+
+[followup]
+ask = "<@{user}> 補償已入帳。請問還有其他問題嗎？\n{seconds} 秒內未回應將視為已解決並自動關單。"
+btn_done = "沒有問題，請立即關單"
+btn_more = "還有其他問題"
+more = "<@&{role}> 開單者還有其他問題。請直接在此討論串描述。"
+only_opener = "只有開單者可以使用這個按鈕。"
+expired = "這個詢問已經結束。"
+reason_done = "補償已完成，開單者確認沒有其他問題"
+reason_timeout = "補償已完成，開單者逾時未回應，自動關單"
+
+[backend]
+btn_thread = "前往討論串"
 
 [ticket]
 welcome = "客服人員將儘速回覆您的問題，請稍等。您可以在此討論串繼續輸入更多資訊。"

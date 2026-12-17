@@ -2,5 +2,5 @@
 /data/
 .env
 config.toml
+permissions.json
 __pycache__/
-*.bat

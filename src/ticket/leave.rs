@@ -19,8 +19,8 @@ pub async fn member_left(app: &App, guild: u64, user: u64) -> anyhow::Result<()>
         let sent = app.rest.send_message(t.thread_id, json!({
             "content": x.f("ticket.left_notice", &[("user", &user.to_string())]),
             "components": [row(vec![
-                button(format!("lclose:{}", t.id), &x.t("ticket.btn_left_close"), SECONDARY),
-                button(format!("lban:{}", t.id), &x.t("ticket.btn_left_ban"), DANGER),
+                x.button(format!("lclose:{}", t.id), "ticket.btn_left_close", "left_close", SECONDARY),
+                x.button(format!("lban:{}", t.id), "ticket.btn_left_ban", "left_ban", DANGER),
             ])]
         }), &[]).await;
         if let Err(e) = sent {

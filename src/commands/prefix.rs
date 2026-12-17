@@ -73,23 +73,27 @@ pub async fn handle(app: &App, d: &Value) -> anyhow::Result<()> {
         }
     };
     let Some(parsed) = parse(body) else { return Ok(()) };
-    if app.level(user, &roles).await < app.cfg.commands.prefix_min_level {
+    if app.level(user, &roles).await < app.perms.get().prefix_min_level {
         // 無前綴時一般聊天剛好符合指令字，保持沉默
         if prefixed.is_none() { return Ok(()); }
         return reply(app, channel, message, &app.texts.t("common.no_permission")).await;
     }
+    let mut close_after = None;
     let answer = match parsed {
         None => HELP.to_string(),
         Some(cmd) => {
             let ctx = Ctx { user, roles, channel };
+            close_after = actions::pending_close(app, &ctx, &cmd).await;
             actions::run(app, &ctx, cmd).await.unwrap_or_else(|e| {
                 tracing::error!("指令失敗: {e:#}");
                 app.texts.t("common.error")
             })
         }
     };
-    // 關單後討論串已鎖定，回覆失敗可忽略
     reply(app, channel, message, &answer).await.ok();
+    if let Some((id, reason)) = close_after {
+        crate::ticket::close::close(app, &id, user, Some(reason)).await?;
+    }
     Ok(())
 }
 

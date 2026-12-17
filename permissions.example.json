@@ -1,0 +1,37 @@
+{
+  "super_admins": [
+    "1356782484565790840",
+    "1106214801111265332",
+    "362236724912324608",
+    "964849855396741130",
+    "849221915856207895",
+    "682208921921912863",
+    "1091609120609677322",
+    "1376082426794737738",
+    "1477125729530548386",
+    "1539165517670121535"
+  ],
+  "admins": [],
+  "supports": [],
+  "admin_roles": [],
+  "support_roles": [
+    "1441247949169365133"
+  ],
+  "prefix_min_level": "super",
+  "actions": {
+    "claim": "support",
+    "info": "support",
+    "send": "support",
+    "add": "support",
+    "close": "support",
+    "remove": "admin",
+    "transfer": "admin",
+    "history": "admin",
+    "suspend": "admin",
+    "approve_comp": "admin",
+    "left_suspend": "support",
+    "panel": "super",
+    "staff": "super",
+    "reload": "super"
+  }
+}

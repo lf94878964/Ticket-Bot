@@ -47,6 +47,15 @@ impl Command {
     }
 }
 
+/// 「附原因關單」需先回覆操作者再執行，否則回覆會把封存的討論串重新打開。
+pub async fn pending_close(app: &App, ctx: &Ctx, cmd: &Command) -> Option<(String, String)> {
+    let Command::Close(Some(reason)) = cmd else { return None };
+    if !app.allowed(ctx.user, &ctx.roles, "close").await {
+        return None;
+    }
+    current(app, ctx).await.map(|t| (t.id, reason.clone()))
+}
+
 const NOT_TICKET: &str = "請在開啟中的客服單討論串內使用。";
 
 async fn current(app: &App, ctx: &Ctx) -> Option<Ticket> {
@@ -127,14 +136,13 @@ pub async fn run(app: &App, ctx: &Ctx, cmd: Command) -> anyhow::Result<String> {
                     app.rest.send_message(t.thread_id, json!({
                         "content": app.texts.t("ticket.confirm_close"),
                         "components": [{"type": 1, "components": [
-                            crate::discord::components::button(format!("close_yes:{}", t.id), &app.texts.t("ticket.btn_confirm"), crate::discord::components::DANGER)
+                            app.texts.button(format!("close_yes:{}", t.id), "ticket.btn_confirm", "confirm", crate::discord::components::DANGER)
                         ]}]
                     }), &[]).await?;
                     "請按確認按鈕完成關單。".into()
                 }
-                Some(r) => {
-                    if ticket::close::close(app, &t.id, me, Some(r)).await? { "已關單。".into() } else { app.texts.t("ticket.already_closed") }
-                }
+                // 實際關單由呼叫端在回覆之後執行 (見 execute_close)
+                Some(_) => app.texts.t("ticket.closing"),
             }
         }
         Command::History(user) => {
@@ -168,33 +176,52 @@ pub async fn run(app: &App, ctx: &Ctx, cmd: Command) -> anyhow::Result<String> {
             if !matches!(level, Level::Admin | Level::Support) {
                 return Ok("級別只能是 admin 或 support；總管理員請改 config.toml。".into());
             }
-            app.store.update_staff(|s| {
-                s.admins.retain(|&u| u != user);
-                s.supports.retain(|&u| u != user);
-                if level == Level::Admin { s.admins.push(user) } else { s.supports.push(user) }
-            }).await?;
+            app.perms.update(|p| {
+                p.admins.retain(|&u| u != user);
+                p.supports.retain(|&u| u != user);
+                if level == Level::Admin { p.admins.push(user) } else { p.supports.push(user) }
+            })?;
             format!("已將 <@{user}> 設為{}。", level.label())
         }
         Command::StaffRemove(user) => {
-            app.store.update_staff(|s| {
-                s.admins.retain(|&u| u != user);
-                s.supports.retain(|&u| u != user);
-            }).await?;
-            format!("已移除 <@{user}> 由指令新增的權限。(config.toml 與身分組權限不受影響)")
+            app.perms.update(|p| {
+                p.admins.retain(|&u| u != user);
+                p.supports.retain(|&u| u != user);
+            })?;
+            format!("已移除 <@{user}> 的個人權限。(身分組權限與總管理員不受影響)")
         }
         Command::StaffList => {
-            let s = app.store.staff().await;
-            let c = &app.cfg.staff;
-            let list = |v: Vec<u64>| if v.is_empty() { "無".into() } else { v.iter().map(|u| format!("<@{u}>")).collect::<Vec<_>>().join(" ") };
-            format!("總管理員：{}\n管理員：{}\n客服：{} 及 <@&{}>",
-                list(c.super_admins.clone()),
-                list([c.admins.clone(), s.admins].concat()),
-                list([c.supports.clone(), s.supports].concat()),
-                app.cfg.roles.support)
+            let p = app.perms.get();
+            let list = |v: &[u64], prefix: &str| if v.is_empty() { "無".into() } else { v.iter().map(|u| format!("<{prefix}{u}>")).collect::<Vec<_>>().join(" ") };
+            format!("總管理員：{}\n管理員：{}　身分組：{}\n客服：{}　身分組：{}",
+                list(&p.super_admins, "@"), list(&p.admins, "@"), list(&p.admin_roles, "@&"),
+                list(&p.supports, "@"), list(&p.support_roles, "@&"))
         }
         Command::Reload => {
-            app.texts.reload()?;
-            "文字檔已重新載入。".into()
+            reload(app).await
         }
     })
+}
+
+/// 三個檔案各自重載；有錯的保留舊設定並回報。
+async fn reload(app: &App) -> String {
+    let mut lines = Vec::new();
+    match app.texts.reload() {
+        Ok(()) => lines.push("✓ 文字與 emoji".to_string()),
+        Err(e) => lines.push(format!("✗ 文字檔: {e:#}")),
+    }
+    match app.perms.reload() {
+        Ok(()) => lines.push("✓ 權限".to_string()),
+        Err(e) => lines.push(format!("✗ 權限: {e:#}")),
+    }
+    match crate::config::Config::load(&app.cfg_path) {
+        Ok(c) => {
+            let next = app.store.raise_ticket_start(c.tickets.start_number).await;
+            lines.push(format!("✓ 起始編號 (下一張：T{next:06})"));
+        }
+        Err(e) => lines.push(format!("✗ config.toml: {e:#}")),
+    }
+    ticket::panel::publish(app, false).await.unwrap_or_else(|e| lines.push(format!("✗ 面板更新: {e:#}")));
+    lines.push("config.toml 的其他項目需重新啟動才生效。".into());
+    lines.join("\n")
 }

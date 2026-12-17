@@ -1,4 +1,4 @@
-//! 指令新增的人員與客服停權名單：data/staff.json
+//! 客服停權名單與面板訊息：data/staff.json
 use std::{collections::BTreeMap, path::Path};
 
 use serde::{Deserialize, Serialize};
@@ -11,8 +11,6 @@ pub struct Suspension { pub reason: String, pub by: u64, pub at: i64 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct StaffFile {
-    #[serde(default)] pub admins: Vec<u64>,
-    #[serde(default)] pub supports: Vec<u64>,
     #[serde(default)] pub suspended: BTreeMap<u64, Suspension>,
     #[serde(default)] pub panel_message_id: Option<u64>,
 }
