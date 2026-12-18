@@ -28,22 +28,20 @@ followup_done = ""
 followup_more = ""
 
 [panel]
-title = "千恋万花機器人客服單系統"
+title = "千恋＊万花機器人客服單系統"
 body = """
 請依需求點擊下方按鈕開立客服單。
 
-違規申訴：對停權或其他處分提出申訴
-申請補償：因非自身原因造成損失需要補償
-合作申請：伺服器/機器人合作洽談
-其他案件：以上類別之外的問題
+<:lena_cry:1583435296718987264>違規申訴：對停權或其他處分提出申訴
+:mura_fidgety:1583435281640464434>申請補償：因非自身原因造成損失需要補償
+<:yoshine_squee:1583435237633957889>合作申請：伺服器/機器人合作洽談
+<:yoshino_tired:1583435233594843146>其他案件：以上類別之外的問題
 
 漏洞回報及建議提供優先使用 `/report` 回報，但如果該漏洞情況複雜無法使用指令內建的回報指令回報時，請點「其他案件」開單回報。
 
-開單前請先詳閱使用與遊玩守則。濫用客服單者將予以停權。
-此外申請補償者及合作申請者亦先事先閱讀有關條款。
-https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/3-%E4%BD%BF%E7%94%A8%E8%88%87%E9%81%8A%E7%8E%A9%E5%AE%88%E5%89%87
-https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/8-%E8%A3%9C%E5%84%9F%E8%A6%8F%E5%89%87
-https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/7-%E5%90%88%E4%BD%9C%E6%94%BF%E7%AD%96
+開單前請先詳閱使用與遊玩守則。濫用客服單者將予以停權 + 公審批鬥。
+此外開單前請針對欲開單的種類詳細閱讀有關條款，可以節省彼此很多時間。
+[使用與遊玩守則](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/3-%E4%BD%BF%E7%94%A8%E8%88%87%E9%81%8A%E7%8E%A9%E5%AE%88%E5%89%87) ． [補償規則](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/8-%E8%A3%9C%E5%84%9F%E8%A6%8F%E5%89%87) ． [合作規則](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/7-%E5%90%88%E4%BD%9C%E6%94%BF%E7%AD%96)
 """
 thumbnail = "https://media.discordapp.net/attachments/1379397641661845595/1583438628653240401/mura_ciallo.png?ex=6b2663a3&is=6b251223&hm=e07d808913b68016a33f69204b9c8b026000a365bb4b1464493110ec12c520d7&format=webp&quality=lossless"
 btn_appeal = "違規申訴"
