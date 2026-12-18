@@ -25,4 +25,4 @@ auto_close_seconds = 30            # 入帳後詢問，逾時自動關單
 
 [suspend]
 # ticket = 只禁止再開客服單; guild = 只停權(ban)出伺服器; both = 兩者
-action = "ticket"
+action = "both"
