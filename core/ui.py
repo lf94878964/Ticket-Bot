@@ -36,7 +36,8 @@ async def _dispatch(it: discord.Interaction, cid: str) -> None:
     action, _, rest = cid.partition(":")
     handler = ROUTES.get(action)
     if handler is None:
-        return
+        log.warning("沒有處理函式: %s", cid)
+        return await say(it, it.client.texts.t("common.error"))
     try:
         await handler(it.client, it, *rest.split(":"))
     except Exception:

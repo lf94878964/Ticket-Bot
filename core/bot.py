@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import logging
 import os
 from pathlib import Path
@@ -18,6 +19,9 @@ from .ui import Route, RouteSelect, roles_of
 
 log = logging.getLogger(__name__)
 
+# 按鈕處理函式靠 import 時註冊；全部都要在啟動時載入，重啟後舊訊息上的按鈕才有效
+TICKET_MODULES = ["appeal", "approve", "backend", "closing", "compensation", "feedback", "followup",
+                  "leave", "opening", "other", "panel", "partnership"]
 EXTENSIONS = ["cogs.events", "cogs.staff_commands", "cogs.prefix_commands"]
 
 
@@ -76,6 +80,8 @@ class TicketBot(commands.Bot):
     async def setup_hook(self) -> None:
         self.session = aiohttp.ClientSession()
         self.add_dynamic_items(Route, RouteSelect)
+        for name in TICKET_MODULES:
+            importlib.import_module(f"tickets.{name}")
         panel = await self.fetch_channel(self.cfg.panel)
         self.guild_id = panel.guild.id
         for ext in EXTENSIONS:
