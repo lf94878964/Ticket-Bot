@@ -1,6 +1,7 @@
-/target
+__pycache__/
 /data/
 .env
 config.toml
 permissions.json
-__pycache__/
+/.local/
+/.cache/
