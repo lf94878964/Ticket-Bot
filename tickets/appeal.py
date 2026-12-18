@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 
 
 async def start(bot, it: discord.Interaction) -> None:
-    await it.response.defer(ephemeral=True)
+    await it.response.defer(ephemeral=True, thinking=True)  # 按鈕互動必須 thinking=True，否則會改到公開面板
     try:
         status, ban, deadline = await banlist.check(bot, it.user.id)
     except Exception as e:
