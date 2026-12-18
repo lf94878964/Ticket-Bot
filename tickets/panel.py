@@ -9,8 +9,10 @@ from core.ui import btn, route, say, view
 
 def panel_message(bot) -> dict:
     t = bot.texts
+    embed=discord.Embed(title=t.t("panel.title"), description=t.t("panel.body"), color=0x5865F2)
+    embed.set_thumbnail(url=t.t("panel.thumbnail")),
     return dict(
-        embed=discord.Embed(title=t.t("panel.title"), description=t.t("panel.body"), color=0x5865F2),
+        embed=embed,
         view=view(
             btn(bot, "panel:appeal", "panel.btn_appeal", "panel_appeal", "danger"),
             btn(bot, "panel:comp", "panel.btn_comp", "panel_comp", "success"),
