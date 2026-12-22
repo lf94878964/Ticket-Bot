@@ -38,7 +38,7 @@ class PartnerModal(BaseModal):
         self.add_item(lab)
         self.promo, lab = text_field(t.t("partner.promo"), custom_id="promo", paragraph=True, max_len=1500, default=d.inputs.get("promo"))
         self.add_item(lab)
-        self.agree, lab = agree_field(bot, [t.t("partner.agree_rules"), t.t("partner.agree_rep")])
+        self.agree, lab = agree_field(bot, [t.t("partner.agree_rules"), t.t("partner.agree_rep"), t.t("common.agree_tz")])
         self.add_item(lab)
 
     async def on_submit(self, it: discord.Interaction) -> None:
@@ -67,7 +67,7 @@ class PartnerModal(BaseModal):
             ("伺服器名稱", invite.guild.name), ("伺服器 ID", str(invite.guild.id)),
             ("伺服器人數", f"約 {n} 人" if n is not None else "未知"), ("邀請期限", "永久"),
             ("邀請連結", f"https://discord.gg/{code}"), ("合作宣傳文", promo),
-            ("同意事項", f"{t.t('partner.agree_rules')}\n{t.t('partner.agree_rep')}"),
+            ("同意事項", f"{t.t('partner.agree_rules')}\n{t.t('partner.agree_rep')}\n{t.t('common.agree_tz')}"),
         ]
         d.ready = True
         await forms.show_confirm(bot, it, d, "partner.confirm", retry)

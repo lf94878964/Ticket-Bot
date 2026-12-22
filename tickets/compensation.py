@@ -8,6 +8,7 @@ from core.ui import BaseModal, RouteSelect, agree_field, route, say, text_field,
 from . import forms
 
 CURRENCIES = ["yuzu", "silly"]  # 對應 comp.types 的前兩項；其餘種類沒有批准按鈕
+COIN_NAMES = {"yuzu": "柚子幣", "silly": "傻幣"}
 
 
 async def start(bot, it: discord.Interaction) -> None:
@@ -26,11 +27,13 @@ class CompModal(BaseModal):
         self.add_item(lab)
         self.period, lab = text_field(t.t("comp.period"), custom_id="period", required=False, max_len=100, default=d.inputs.get("period"))
         self.add_item(lab)
-        self.amount, lab = text_field(t.t("comp.amount"), custom_id="amount", required=False, max_len=12, default=d.inputs.get("amount"))
+        currency = d.inputs.get("currency")  # 只有柚子幣／傻幣補償才必填金額
+        self.amount, lab = text_field(t.t(f"comp.amount_{currency}" if currency else "comp.amount"), custom_id="amount",
+                                      required=bool(currency), max_len=12, default=d.inputs.get("amount"))
         self.add_item(lab)
         self.evidence, lab = upload_field(t.t("comp.evidence"), t.t("comp.evidence_desc"), required=True)
         self.add_item(lab)
-        self.agree, lab = agree_field(bot, [t.t("comp.agree")])
+        self.agree, lab = agree_field(bot, [t.t("comp.agree"), t.t("common.agree_tz")])
         self.add_item(lab)
 
     async def on_submit(self, it: discord.Interaction) -> None:
@@ -45,6 +48,9 @@ class CompModal(BaseModal):
         retry = f"comp_edit:{d.id}"
         if amount and not (amount.isascii() and amount.isdigit()):
             return await forms.show_retry(bot, it, t.t("common.bad_amount"), retry)
+        currency = d.inputs.get("currency")
+        if currency and (not amount or int(amount) == 0):
+            return await forms.show_retry(bot, it, t.t("comp.amount_required"), retry)
         files = list(self.evidence.values)
         if not files or not all((f.content_type or "").startswith("image/") for f in files):
             return await forms.show_retry(bot, it, t.t("common.need_file"), retry)
@@ -54,8 +60,8 @@ class CompModal(BaseModal):
         if period:
             d.fields.append(("發生時間段", period))
         if amount:
-            d.fields.append(("柚子幣金額", amount))
-        d.fields.append(("同意事項", t.t("comp.agree")))
+            d.fields.append((f"{COIN_NAMES.get(currency, '柚子幣')}金額", amount))
+        d.fields.append(("同意事項", f"{t.t('comp.agree')}\n{t.t('common.agree_tz')}"))
         d.ready = True
         await forms.show_confirm(bot, it, d, "comp.confirm", retry)
 

@@ -1,20 +1,33 @@
 """各申請表共用：附件下載、確認畫面、重新填寫。"""
 from __future__ import annotations
 
+import re
+from datetime import datetime
+
 import discord
 
 from core.store import Draft
 from core.ui import btn
-from core.util import safe_filename, truncate
+from core.util import TZ, safe_filename, truncate
 
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
 
 
-def fields_embeds(title: str, fields: list) -> list[discord.Embed]:
+def code_block(value: str) -> str:
+    """包成程式碼區塊方便複製。內容裡的 ``` 插入零寬空格，避免區塊提早結束。"""
+    while "```" in value:
+        value = value.replace("```", "`\u200b``")
+    # 程式碼區塊不會轉換 Discord 時間標記，先換成看得懂的 UTC+8 時間
+    if m := re.fullmatch(r"<t:(\d+):F>", value):
+        value = datetime.fromtimestamp(int(m[1]), TZ).strftime("%Y-%m-%d %H:%M (UTC+8)")
+    return f"```\n{value or '無'}\n```"
+
+
+def fields_embeds(title: str, fields: list, *, copyable: bool = False) -> list[discord.Embed]:
     """長文字拆成多個 embed 的 description (單一 embed 欄位上限 1024)。"""
     embeds, body = [], f"**{title}**\n"
     for name, value in fields:
-        block = f"\n**{name}**\n{value}\n"
+        block = f"\n**{name}**\n{code_block(value) if copyable else value}\n"
         if len(body) + len(block) > 4000:
             embeds.append(discord.Embed(description=body, color=0x5865F2))
             body = ""

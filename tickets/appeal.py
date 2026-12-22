@@ -63,7 +63,7 @@ class AppealModal(BaseModal):
             self.note, lab = text_field(t.t("appeal.note"), custom_id="note", paragraph=True, required=False,
                                         max_len=300, default=d.inputs.get("note"))
             self.add_item(lab)
-        self.agree, lab = agree_field(bot, [t.t("appeal.agree")])
+        self.agree, lab = agree_field(bot, [t.t("appeal.agree"), t.t("common.agree_tz")])
         self.add_item(lab)
 
     async def on_submit(self, it: discord.Interaction) -> None:
@@ -90,7 +90,7 @@ class AppealModal(BaseModal):
         d.fields.append((t.t("appeal.special_reason" if self.special else "appeal.reason"), reason))
         if note:
             d.fields.append(("備註", note))
-        d.fields.append(("同意事項", t.t("appeal.agree")))
+        d.fields.append(("同意事項", f"{t.t('appeal.agree')}\n{t.t('common.agree_tz')}"))
         d.ready = True
         process = truncate(t.f("appeal.process", days=bot.cfg.window_days), 1500)
         await forms.show_confirm(bot, it, d, "appeal.confirm", retry, process)

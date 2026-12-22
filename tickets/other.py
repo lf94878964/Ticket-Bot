@@ -3,7 +3,7 @@ from __future__ import annotations
 import discord
 
 from core.store import Draft
-from core.ui import BaseModal, btn, route, say, text_field, upload_field, view
+from core.ui import BaseModal, agree_field, btn, route, say, text_field, upload_field, view
 
 from . import forms
 
@@ -25,6 +25,8 @@ class OtherModal(BaseModal):
         self.add_item(lab)
         self.evidence, lab = upload_field(t.t("other.evidence"), t.t("other.evidence_desc"), required=False)
         self.add_item(lab)
+        self.agree, lab = agree_field(bot, [t.t("common.agree_tz")])
+        self.add_item(lab)
 
     async def on_submit(self, it: discord.Interaction) -> None:
         bot, t = self.bot, self.bot.texts
@@ -38,7 +40,7 @@ class OtherModal(BaseModal):
         retry = f"ot_form:{d.id}"
         if not await forms.save_attachments(bot, d, list(self.evidence.values)):
             return await forms.show_retry(bot, it, t.t("common.too_large"), retry)
-        d.fields = [("主旨", subject), ("詳細說明", detail)]
+        d.fields = [("主旨", subject), ("詳細說明", detail), ("同意事項", t.t("common.agree_tz"))]
         d.ready = True
         await forms.show_confirm(bot, it, d, "other.confirm", retry)
 

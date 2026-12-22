@@ -72,7 +72,7 @@ async def _fill(bot, it: discord.Interaction, d: Draft, tid: str, thread: discor
     )
     folder = bot.store.draft_dir(d.id) / "attachments"
     files = [discord.File(folder / a["filename"], filename=a["filename"]) for a in d.attachments]
-    embeds = forms.fields_embeds(f"{forms.d_label(d)} {tid}", d.fields)
+    embeds = forms.fields_embeds(f"{forms.d_label(d)} {tid}", d.fields, copyable=True)
     for i, embed in enumerate(embeds):
         last = i == len(embeds) - 1
         kw = {}
