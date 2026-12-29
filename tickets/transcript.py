@@ -8,14 +8,35 @@ import logging
 import discord
 
 from core.store import Ticket
+from core.util import safe_filename
 
 log = logging.getLogger(__name__)
 MAX_INLINE_BYTES = 6 * 1024 * 1024  # 內嵌附件總量上限，避免紀錄檔超過上傳限制
 
 
+async def save_files(bot, t: Ticket, message) -> None:
+    """討論串裡別人上傳的附件另存到 data/。收到訊息時存一次，關單時再補漏。"""
+    if message.author.id == bot.user.id or not message.attachments:
+        return  # 機器人自己貼的是開單附件，開單時已經存過
+    folder = bot.store.ticket_dir(t.id) / "attachments" / "thread"
+    folder.mkdir(parents=True, exist_ok=True)
+    for a in message.attachments:
+        path = folder / f"{a.id}_{safe_filename(a.filename)}"
+        if path.exists():
+            continue
+        part = path.with_name(path.name + ".part")  # 下載到一半中斷不會被當成已完成
+        try:
+            part.write_bytes(await a.read())
+            part.replace(path)
+        except (discord.HTTPException, OSError) as e:
+            log.warning("%s 附件備份失敗 %s: %s", t.id, a.filename, e)
+
+
 async def export(bot, t: Ticket) -> bytes:
     thread = await bot.channel_of(t.thread_id)
     messages = [m async for m in thread.history(limit=None, oldest_first=True)]
+    for m in messages:
+        await save_files(bot, t, m)
     try:
         page = await _chat_exporter(bot, thread, messages)
     except Exception:

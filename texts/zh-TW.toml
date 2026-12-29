@@ -3,6 +3,7 @@
 # 按鈕 emoji。留空 "" 表示不使用。
 # 可填 Unicode emoji (例: "🎫") 或伺服器自訂表符 (例: "<:name:123456789012345678>"、動態 "<a:name:id>")
 [emoji]
+claim = ""
 panel_appeal = "<:lena_cry:1583435296718987264>"
 panel_comp = "<:mura_fidgety:1583435281640464434>"
 panel_partner = "<:yoshine_squee:1583435237633957889>"
@@ -51,6 +52,7 @@ btn_partner = "合作申請"
 btn_other = "其他案件"
 
 [common]
+creating = "您有一張同類型客服單正在建立中，請稍候。"
 waiting = "查詢中，請稍候。"
 suspended = "您已被停止使用客服單系統。原因：{reason}"
 too_many = "您已有尚未結案的同類型客服單：{threads}"
@@ -177,6 +179,11 @@ reason_timeout = "補償已完成，開單者逾時未回應，自動關單"
 btn_thread = "前往討論串"
 
 [ticket]
+btn_claim = "認領"
+claimed = "<@{user}> 已接手此客服單。"
+transferred = "此客服單已交接給 <@{user}>。"
+staff_reply = "客服回覆"
+left_reason = "開單者已退出伺服器"
 welcome = "客服人員將儘速回覆您的問題，請稍等。您可以在此討論串繼續輸入更多資訊。\n\n### 客服人員服務時間\n- 平日：10:00 ~ 22:30\n- 假日：10:00 ~ 22:00\n-# 以上時間僅供參考，客服人員也是人，請勿催促。"
 btn_close = "關閉客服單"
 btn_close_reason = "有原因的關閉客服單"
@@ -193,6 +200,7 @@ left_ban_reason = "開單期間退出伺服器，視為濫用客服予以停權"
 confirm_ban = "確定要停權並關閉這張客服單嗎？"
 
 [feedback]
+no_reason = "未填寫"
 dm = "您的客服單 {id}（{kind}）已結案。\n關單原因：{reason}\n\n請點選星數評價本次客服服務態度。"
 rated = "感謝您的評價：{stars}\n歡迎再填寫事後問卷。"
 btn_survey = "填寫問卷調查"
@@ -200,3 +208,55 @@ modal_title = "事後問卷"
 question = "對本次客服單的感想或建議"
 done = "感謝您的回饋，問卷已送出。"
 used = "此項目已填寫過。"
+
+[kind]
+appeal = "違規申訴"
+special = "特殊事由申訴"
+comp = "申請補償"
+partner = "合作申請"
+other = "其他案件"
+
+[field]
+ban_reason = "停權原因"
+ban_at = "停權時間"
+ban_record = "停權紀錄"
+no_record = "查無紀錄"
+note = "備註"
+agree = "同意事項"
+comp_target = "申請補償對象"
+comp_type = "申請補償種類"
+period = "發生時間段"
+amount_yuzu = "柚子幣金額"
+amount_silly = "傻幣金額"
+guild_name = "伺服器名稱"
+guild_id = "伺服器 ID"
+members = "伺服器人數"
+about = "約 {n} 人"
+unknown = "未知"
+invite_expiry = "邀請期限"
+permanent = "永久"
+invite = "邀請連結"
+subject = "主旨"
+detail = "詳細說明"
+attachments = "附件"
+
+# 罐頭回覆：代號要和其他語言檔一致；title 是指令上顯示的名稱
+[replies.received]
+title = "已收到"
+text = "您好，我們已收到您的客服單，正在確認中，請稍候。"
+
+[replies.need_proof]
+title = "補件"
+text = "請補充完整的截圖或相關檔案 (包含時間點)，以利我們確認。"
+
+[replies.more_info]
+title = "詢問詳情"
+text = "請詳細說明發生的時間、操作步驟與看到的結果。"
+
+[replies.escalated]
+title = "轉交確認"
+text = "此問題需要轉交相關人員確認，處理時間會較長，有結果後會在此回覆您。"
+
+[replies.resolved]
+title = "處理完成"
+text = "您的問題已處理完成。若沒有其他問題，我們將關閉這張客服單。"

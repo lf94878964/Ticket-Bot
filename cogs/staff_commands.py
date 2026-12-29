@@ -13,13 +13,19 @@ from . import actions
 from .actions import Ctx
 
 
-async def go(bot, it: discord.Interaction, name: str, **kw) -> None:
+async def go(bot, it: discord.Interaction, action: str, **kw) -> None:
     await it.response.defer(ephemeral=True)
     ctx = Ctx(it.user.id, roles_of(it.user), it.channel_id)
-    text, after = await actions.run(bot, ctx, name, **kw)
+    text, after = await actions.run(bot, ctx, action, **kw)
     await it.edit_original_response(content=truncate(text, 2000))
     if after:
         await after()
+
+
+def _choices(bot, it, names, current: str) -> list[app_commands.Choice[str]]:
+    if not bot.allowed_it(it, "send"):
+        return []
+    return [app_commands.Choice(name=n[:100], value=n[:100]) for n in names if current.lower() in n.lower()][:25]
 
 
 class SupportGroup(commands.GroupCog, group_name="客服", group_description="客服單操作"):
@@ -35,6 +41,18 @@ class SupportGroup(commands.GroupCog, group_name="客服", group_description="�
     @app_commands.command(name="發送", description="以客服身分發送訊息")
     @app_commands.rename(text="內容")
     async def send(self, it: discord.Interaction, text: str): await go(self.bot, it, "send", text=text)
+
+    @app_commands.command(name="範本", description="發送罐頭回覆 (不填名稱列出全部)")
+    @app_commands.rename(name="名稱")
+    async def reply(self, it: discord.Interaction, name: str | None = None):
+        if name:
+            await go(self.bot, it, "reply", name=name)
+        else:
+            await go(self.bot, it, "reply_list")
+
+    @reply.autocomplete("name")
+    async def reply_names(self, it: discord.Interaction, current: str):
+        return _choices(self.bot, it, actions.reply_titles(self.bot), current)
 
     @app_commands.command(name="加入", description="將成員加入客服單")
     @app_commands.rename(member="成員")
@@ -85,6 +103,25 @@ class AdminGroup(commands.GroupCog, group_name="客服管理", group_description
 
     @app_commands.command(name="人員列表", description="列出人員")
     async def staff_list(self, it: discord.Interaction): await go(self.bot, it, "staff_list")
+
+    @app_commands.command(name="統計", description="客服單統計報表")
+    @app_commands.rename(days="天數")
+    async def stats(self, it: discord.Interaction, days: app_commands.Range[int, 1, 3650] = 7):
+        await go(self.bot, it, "stats", days=days)
+
+    @app_commands.command(name="範本新增", description="新增或修改自訂罐頭回覆")
+    @app_commands.rename(name="名稱", text="內容")
+    async def reply_add(self, it: discord.Interaction, name: app_commands.Range[str, 1, 50], text: str):
+        await go(self.bot, it, "reply_add", name=name, text=text)
+
+    @app_commands.command(name="範本刪除", description="刪除自訂罐頭回覆")
+    @app_commands.rename(name="名稱")
+    async def reply_remove(self, it: discord.Interaction, name: str):
+        await go(self.bot, it, "reply_remove", name=name)
+
+    @reply_remove.autocomplete("name")
+    async def custom_names(self, it: discord.Interaction, current: str):
+        return _choices(self.bot, it, self.bot.store.replies, current)
 
     @app_commands.command(name="重載", description="重新載入文字檔、權限、起始編號")
     async def reload(self, it: discord.Interaction): await go(self.bot, it, "reload")

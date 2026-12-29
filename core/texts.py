@@ -30,19 +30,33 @@ def parse_emoji(raw: str) -> discord.PartialEmoji | None:
     return None
 
 
-class Texts:
-    def __init__(self, path: Path):
-        self.path = Path(path)
-        self.table: dict = {}
-        self.reload()
+DEFAULT_LANG = "zh-TW"
+LANGS = ("zh-TW", "zh-CN", "ja", "en")
 
-    def reload(self) -> None:
-        """檔案有錯時丟出例外並保留目前內容。"""
-        self.table = tomllib.loads(self.path.read_text(encoding="utf-8"))
+
+def lang_of(source) -> str:
+    """互動物件或語言代碼 → 支援的語言。沒有語言資訊用繁中，其他未支援語言用英文。"""
+    raw = str(getattr(source, "locale", source) or "")
+    if not raw:
+        return DEFAULT_LANG
+    if raw.startswith("zh"):
+        return "zh-CN" if raw.endswith("CN") else "zh-TW"
+    return "ja" if raw.startswith("ja") else "en"
+
+
+class _View:
+    """某一種語言的文字；缺少的 key 退回繁中。emoji 只讀繁中檔。"""
+
+    def __init__(self, root: "Texts", lang: str):
+        self.root, self.lang = root, lang
 
     def _get(self, key: str):
         section, _, name = key.partition(".")
-        return self.table.get(section, {}).get(name)
+        for table in (self.root.tables.get(self.lang, {}), self.root.table):
+            v = table.get(section, {}).get(name)
+            if v is not None:
+                return v
+        return None
 
     def t(self, key: str) -> str:
         v = self._get(key)
@@ -59,5 +73,44 @@ class Texts:
     def emoji(self, name: str | None) -> discord.PartialEmoji | None:
         if not name:
             return None
-        v = self._get(f"emoji.{name}")
+        v = self.root.table.get("emoji", {}).get(name)
         return parse_emoji(v) if isinstance(v, str) else None
+
+    def fields(self, fields: list) -> list[tuple[str, str]]:
+        """草稿欄位 (名稱 key, 值) → 此語言的文字。值為 dict 代表需要翻譯，str 為使用者內容。"""
+        out = []
+        for name, value in fields:
+            if isinstance(value, dict):
+                if "keys" in value:
+                    value = "\n".join(self.t(k) for k in value["keys"])
+                elif "item" in value:
+                    key, index = value["item"]
+                    value = self.list(key)[index]
+                else:
+                    value = self.f(value["key"], **value["vars"])
+            out.append((self.t(name), value))
+        return out
+
+
+class Texts(_View):
+    """本身是繁中 (客服端訊息一律使用)；of() 取得開單者語言。"""
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        self.table: dict = {}
+        self.tables: dict = {}
+        super().__init__(self, DEFAULT_LANG)
+        self.reload()
+
+    def reload(self) -> None:
+        """任一檔案有錯時丟出例外並保留目前內容。"""
+        table = tomllib.loads(self.path.read_text(encoding="utf-8"))
+        tables = {}
+        for lang in LANGS[1:]:
+            p = self.path.with_name(f"{lang}.toml")
+            if p.is_file():
+                tables[lang] = tomllib.loads(p.read_text(encoding="utf-8"))
+        self.table, self.tables = table, tables
+
+    def of(self, source) -> _View:
+        return _View(self, lang_of(source))

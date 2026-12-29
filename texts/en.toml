@@ -1,0 +1,199 @@
+# en：缺少的 key 會自動改用繁中 (zh-TW.toml)。emoji 只讀繁中檔。
+
+[panel]
+title = "Senren＊Banka Bot Support Tickets"
+body = """
+Choose a button below to open a ticket.
+
+<:lena_cry:1583435296718987264>Ban Appeal: appeal a suspension or other penalty
+<:mura_fidgety:1583435281640464434>Compensation: you lost something through no fault of your own
+<:yoshine_squee:1583435237633957889>Partnership: server or bot collaboration
+<:yoshino_tired:1583435233594843146>Other: anything not covered above
+
+Please use `/report` for bug reports and suggestions. If a bug is too complex for that command, open an "Other" ticket.
+
+Read the Terms of Use before opening a ticket.
+Abusing the ticket system leads to suspension and public sanction.
+Please also read the terms for your ticket type; it saves everyone time.
+[Terms of Use](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/3-%E4%BD%BF%E7%94%A8%E8%88%87%E9%81%8A%E7%8E%A9%E5%AE%88%E5%89%87) ． [Compensation Rules](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/8-%E8%A3%9C%E5%84%9F%E8%A6%8F%E5%89%87) ． [Partnership Policy](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/7-%E5%90%88%E4%BD%9C%E6%94%BF%E7%AD%96)
+"""
+btn_appeal = "Ban Appeal"
+btn_comp = "Compensation"
+btn_partner = "Partnership"
+btn_other = "Other"
+
+[common]
+creating = "A ticket of this type is already being created. Please wait."
+suspended = "You are blocked from using support tickets. Reason: {reason}"
+too_many = "You already have an open ticket of this type: {threads}"
+expired = "This application has expired. Please start again from the panel."
+no_permission = "You do not have permission to use this."
+error = "Something went wrong. Please try again later or contact staff."
+confirm_hint = "Please check the details below. The ticket is only opened after you confirm."
+too_large = "Attachments exceed 8MB in total. Please compress or remove some and fill in the form again."
+need_file = "Please upload at least one attachment."
+bad_amount = "The amount must be digits only (up to 12)."
+too_short = "\"{field}\" must be {min} to {max} characters (currently {len})."
+opened = "Your ticket has been created: <#{thread}>"
+btn_retry = "Fill in again"
+btn_edit = "Edit"
+btn_cancel = "Cancel"
+cancelled = "Cancelled."
+agree_label = "Agreement (required)"
+agree_tz = "If I give no time zone, staff may assume UTC+8"
+
+[appeal]
+process = """
+**Appeal process**
+1. Only the penalised user may appeal. For an alt account, attach proof linking it to the penalised account. Server appeals must come from someone with admin permission, with proof of identity.
+2. Deadline: within {days} days, counted from 00:00 (UTC+8) on the day after the penalty.
+3. Evidence: attach screenshots or files supporting your case (up to 10, 8MB total), such as full chat logs, times and message links.
+4. Press "Confirm appeal" to create the ticket. You can add more information in the thread.
+5. The outcome may be revoked, upheld, changed or rejected. You may not appeal again on the same grounds.
+6. If you were penalised for alt accounts and the other account is not yours, attach proof that you are different people (such as your chat with each other). Without proof the penalty stands.
+<https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/3-%E4%BD%BF%E7%94%A8%E8%88%87%E9%81%8A%E7%8E%A9%E5%AE%88%E5%89%87>
+"""
+info = "**Reason**: {reason}\n**Penalty time**: <t:{at}:F>\n**Appeal deadline**: before <t:{deadline}:F>"
+eligible = "You are within the appeal period and may appeal."
+no_record = "No penalty record was found for you, so a normal appeal is not possible."
+expired_window = "The appeal period has passed, so a normal appeal is not possible."
+blocked = "This penalty is marked as not appealable."
+fetch_failed = "Penalty data is unavailable right now. Please try again later."
+special_warning = "Special-circumstance appeals are rejected unless the development team approves an exception."
+btn_fill = "Fill in appeal"
+btn_special = "Special appeal"
+modal_title = "Ban Appeal"
+modal_special_title = "Special appeal"
+reason = "Grounds for appeal"
+special_reason = "Why do you need a special appeal?"
+special_reason_desc = "Explain in detail, 50 to 300 characters. Rejected unless truly exceptional."
+evidence = "Evidence (optional)"
+evidence_desc = "Up to 10 files, 8MB total"
+note = "Notes (optional)"
+agree = "I have read and accept Appeal Rules (Appendix B) of the Terms of Use"
+confirm = "Confirm appeal"
+
+[comp]
+intro = """
+**Compensation request**
+1. Choose the type first, then fill in the form. At least one image as evidence is required.
+2. Please read the compensation rules first.
+<https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/8-%E8%A3%9C%E5%84%9F%E8%A6%8F%E5%89%87>
+"""
+select = "Choose compensation type"
+types = ["Yuzu coin compensation", "Silly coin compensation", "Missing vote reward", "Other compensation"]
+modal_title = "Compensation"
+target = "Why you need it (e.g. gambling stuck)"
+period = "When it happened (optional)"
+amount = "Yuzu coins requested (optional)"
+amount_yuzu = "Yuzu coins requested"
+amount_silly = "Silly coins requested"
+amount_required = "Yuzu/silly coin requests need an amount greater than 0."
+evidence = "Image evidence"
+evidence_desc = "1 to 10 images, 8MB total"
+agree = "I have read and accept the compensation rules"
+confirm = "Confirm request"
+
+[partner]
+intro = """
+**Partnership application**
+1. The invite must be an official, permanent Discord invite link.
+2. Please read the partnership policy first.
+<https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/7-%E5%90%88%E4%BD%9C%E6%94%BF%E7%AD%96>
+"""
+btn_fill = "Fill in application"
+modal_title = "Partnership"
+invite = "Permanent invite link to your server"
+promo = "Promotional text"
+agree_rules = "I have read and accept the partnership policy"
+agree_rep = "I am that server's partnership representative"
+bad_link = "Invalid link. Only discord.gg or discord.com/invite links are accepted."
+invalid_invite = "Could not read this invite. Check that it works and points to a server."
+not_permanent = "This invite expires ({expires}). Please submit a permanent one."
+confirm = "Confirm application"
+
+[other]
+intro = "Please tell us what you want to ask or report."
+btn_fill = "Fill in"
+modal_title = "Other"
+subject = "Subject"
+detail = "Details"
+evidence = "Attachments (optional)"
+evidence_desc = "Up to 10 files, 8MB total"
+confirm = "Open ticket"
+
+[followup]
+ask = "<@{user}> Your compensation has been credited. Anything else we can help with?\nThe ticket closes automatically if there is no reply within {seconds} seconds."
+btn_done = "No, close the ticket"
+btn_more = "I have another question"
+only_opener = "Only the ticket opener can use this button."
+expired = "This question has already ended."
+reason_done = "Compensation completed; the opener had no further questions"
+reason_timeout = "Compensation completed; closed automatically after no reply"
+
+[ticket]
+welcome = "Our staff will reply as soon as possible. You can add more information in this thread.\n\n### Staff hours (UTC+8)\n- Weekdays: 10:00 - 22:30\n- Holidays: 10:00 - 22:00\n-# Hours are approximate. Staff are human too, so please be patient."
+claimed = "<@{user}> is now handling this ticket."
+transferred = "This ticket has been transferred to <@{user}>."
+staff_reply = "Staff reply"
+closing = "Closing the ticket and generating the transcript."
+already_closed = "This ticket is already closed or closing."
+left_reason = "The opener left the server"
+left_ban_reason = "Left the server while the ticket was open; suspended for ticket abuse"
+
+[feedback]
+no_reason = "Not given"
+dm = "Your ticket {id} ({kind}) has been closed.\nReason: {reason}\n\nPlease rate our support by choosing the stars."
+rated = "Thanks for your rating: {stars}\nYou are welcome to fill in the survey."
+btn_survey = "Take the survey"
+modal_title = "Survey"
+question = "Your thoughts or suggestions"
+done = "Thank you, your survey has been submitted."
+used = "You have already submitted this."
+
+[kind]
+appeal = "Ban Appeal"
+special = "Special appeal"
+comp = "Compensation"
+partner = "Partnership"
+other = "Other"
+
+[field]
+ban_reason = "Penalty reason"
+ban_at = "Penalty time"
+ban_record = "Penalty record"
+no_record = "None found"
+note = "Notes"
+agree = "Agreements"
+comp_target = "Reason for compensation"
+comp_type = "Compensation type"
+period = "When it happened"
+amount_yuzu = "Yuzu coins"
+amount_silly = "Silly coins"
+guild_name = "Server name"
+guild_id = "Server ID"
+members = "Members"
+about = "About {n}"
+unknown = "Unknown"
+invite_expiry = "Invite expiry"
+permanent = "Permanent"
+invite = "Invite link"
+subject = "Subject"
+detail = "Details"
+attachments = "Attachments"
+
+[replies.received]
+title = "已收到"
+text = "Hello, we have received your ticket and are looking into it."
+[replies.need_proof]
+title = "補件"
+text = "Please add full screenshots or related files (including timestamps) so we can verify."
+[replies.more_info]
+title = "詢問詳情"
+text = "Please describe when it happened, what you did and what you saw."
+[replies.escalated]
+title = "轉交確認"
+text = "We need to pass this to the relevant team. It will take longer; we will reply here."
+[replies.resolved]
+title = "處理完成"
+text = "Your issue has been resolved. If there is nothing else, we will close this ticket."

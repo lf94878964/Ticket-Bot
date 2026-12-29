@@ -28,6 +28,7 @@ class Config:
         self.suspend_action = raw.get("suspend", {}).get("action", "ticket")
         if self.suspend_action not in ("ticket", "guild", "both"):
             raise ValueError("suspend.action 只能是 ticket / guild / both")
+        self.weekly_report = bool(raw.get("report", {}).get("weekly", True))
         # 僅供測試：改連模擬的 Discord
         self.api_base = raw.get("endpoints", {}).get("api")
 

@@ -7,15 +7,16 @@ import discord
 
 from core.perms import Level
 from core.ui import mentions
-from core.util import truncate
-from tickets import backend, closing, panel
+from core.util import now, truncate
+from tickets import backend, claim, closing, panel, stats
 
 NOT_TICKET = "請在開啟中的客服單討論串內使用。"
 
 # 動作名稱 → permissions.json 的 key
 PERMISSION = {"claim": "claim", "info": "info", "send": "send", "add": "add", "remove": "remove", "transfer": "transfer",
               "close": "close", "history": "history", "suspend": "suspend", "unsuspend": "suspend", "panel": "panel",
-              "staff_add": "staff", "staff_remove": "staff", "staff_list": "staff", "reload": "reload"}
+              "reply": "send", "reply_list": "send", "reply_add": "reply_manage", "reply_remove": "reply_manage",
+              "stats": "stats", "staff_add": "staff", "staff_remove": "staff", "staff_list": "staff", "reload": "reload"}
 
 
 @dataclass
@@ -42,11 +43,11 @@ async def _changed(bot, tid: str, actor: int, action: str, fn=None) -> None:
         pass
 
 
-async def run(bot, ctx: Ctx, name: str, **a):
-    if not bot.allowed(ctx.user, ctx.roles, PERMISSION[name]):
+async def run(bot, ctx: Ctx, action: str, **a):
+    if not bot.allowed(ctx.user, ctx.roles, PERMISSION[action]):
         return bot.texts.t("common.no_permission"), None
     me = ctx.user
-    handler = globals()[f"_{name}"]
+    handler = globals()[f"_{action}"]
     return await handler(bot, ctx, me, **a)
 
 
@@ -54,13 +55,7 @@ async def _claim(bot, ctx, me):
     t = _current(bot, ctx)
     if not t:
         return NOT_TICKET, None
-    if t.assignee:
-        return f"此單已由 <@{t.assignee}> 負責，如需更換請用交接。", None
-    await _changed(bot, t.id, me, "認領", lambda x: setattr(x, "assignee", me))
-    thread = await bot.channel_of(t.thread_id)
-    await thread.add_user(discord.Object(me))
-    await thread.send(f"<@{me}> 已接手此客服單。")
-    return "已認領。", None
+    return await claim.claim(bot, t.id, me), None
 
 
 async def _info(bot, ctx, me):
@@ -71,16 +66,75 @@ async def _info(bot, ctx, me):
     return f"{t.id} {t.label}\n開單者：<@{t.opener_id}>\n負責客服：{who}\n開單時間：<t:{t.created_at}:f>", None
 
 
+async def _post(bot, t, me, text: str, action: str) -> None:
+    thread = await bot.channel_of(t.thread_id)
+    title = bot.texts.of(t.lang).t("ticket.staff_reply")
+    await thread.send(embed=discord.Embed(title=title, description=truncate(text, 4000), color=0x5865F2))
+
+    def apply(x):
+        x.first_response_at = x.first_response_at or now()
+        x.log_action(me, action)
+    bot.store.update(t.id, apply)
+
+
 async def _send(bot, ctx, me, text: str):
     t = _current(bot, ctx)
     if not t:
         return NOT_TICKET, None
     if not text.strip():
         return "請輸入內容。", None
-    thread = await bot.channel_of(t.thread_id)
-    await thread.send(embed=discord.Embed(title="客服回覆", description=truncate(text, 4000), color=0x5865F2))
-    bot.store.update(t.id, lambda x: x.log_action(me, "以客服身分發送訊息"))
+    await _post(bot, t, me, text, "以客服身分發送訊息")
     return "已發送。", None
+
+
+def reply_titles(bot) -> dict[str, str]:
+    """指令上顯示的名稱 → 範本代號。自訂範本的代號就是名稱。"""
+    out = {v["title"]: key for key, v in bot.texts.table.get("replies", {}).items()}
+    out.update({name: name for name in bot.store.replies})
+    return out
+
+
+async def _reply(bot, ctx, me, name: str):
+    t = _current(bot, ctx)
+    if not t:
+        return NOT_TICKET, None
+    key = reply_titles(bot).get(name, name)
+    if key in bot.store.replies:
+        text = bot.store.replies[key]
+    elif key in bot.texts.table.get("replies", {}):
+        entry = bot.texts.of(t.lang)._get(f"replies.{key}") or {}
+        text = entry.get("text") or bot.texts.table["replies"][key]["text"]
+    else:
+        return "找不到這個範本。可用：" + "、".join(reply_titles(bot)), None
+    await _post(bot, t, me, text, f"罐頭回覆: {name}")
+    return "已發送。", None
+
+
+async def _reply_list(bot, ctx, me):
+    return "可用範本：" + ("、".join(reply_titles(bot)) or "無"), None
+
+
+async def _reply_add(bot, ctx, me, name: str, text: str):
+    name, text = name.strip(), text.strip()
+    if not name or not text or len(name) > 50:
+        return "名稱 (50 字內) 與內容都要填。", None
+    if name not in bot.store.replies and name in reply_titles(bot):
+        return "這個名稱已被內建範本使用。", None
+    bot.store.save_reply(name, text)
+    return f"已儲存範本「{name}」。", None
+
+
+async def _reply_remove(bot, ctx, me, name: str):
+    if name not in bot.store.replies:
+        return "只能刪除自訂範本；內建範本請改 texts 資料夾的 [replies]。", None
+    bot.store.save_reply(name, None)
+    return f"已刪除範本「{name}」。", None
+
+
+async def _stats(bot, ctx, me, days: int = 7):
+    if not 1 <= days <= 3650:
+        return "天數需介於 1 到 3650。", None
+    return stats.report(bot, days), None
 
 
 async def _add(bot, ctx, me, user: int):
@@ -113,7 +167,7 @@ async def _transfer(bot, ctx, me, user: int):
     thread = await bot.channel_of(t.thread_id)
     await thread.add_user(discord.Object(user))
     await _changed(bot, t.id, me, f"交接給 {user}", lambda x: setattr(x, "assignee", user))
-    await thread.send(f"此客服單已交接給 <@{user}>。", allowed_mentions=mentions(users=[user]))
+    await thread.send(bot.texts.of(t.lang).f("ticket.transferred", user=user), allowed_mentions=mentions(users=[user]))
     return "已交接。", None
 
 

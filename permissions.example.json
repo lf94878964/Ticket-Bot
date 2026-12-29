@@ -20,6 +20,8 @@
   "prefix_min_level": "super",
   "actions": {
     "claim": "support",
+    "stats": "admin",
+    "reply_manage": "admin",
     "info": "support",
     "send": "support",
     "add": "support",

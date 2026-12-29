@@ -26,3 +26,6 @@ auto_close_seconds = 30            # 入帳後詢問，逾時自動關單
 [suspend]
 # ticket = 只禁止再開客服單; guild = 只停權(ban)出伺服器; both = 兩者
 action = "both"
+
+[report]
+weekly = true                      # 每週一 09:00 (UTC+8) 後在後台頻道貼出上週統計

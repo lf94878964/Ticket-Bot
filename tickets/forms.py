@@ -6,8 +6,8 @@ from datetime import datetime
 
 import discord
 
-from core.store import Draft
-from core.ui import btn
+from core.store import KIND_LABEL, Draft
+from core.ui import btn, view
 from core.util import TZ, safe_filename, truncate
 
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
@@ -54,31 +54,27 @@ async def save_attachments(bot, draft: Draft, files: list[discord.Attachment]) -
 
 async def show_confirm(bot, it: discord.Interaction, d: Draft, confirm_key: str, edit_cid: str, extra: str = "") -> None:
     """顯示草稿內容與「確認開單」按鈕 (需先 defer)。"""
-    fields = list(d.fields)
+    t = bot.texts.of(it)
+    fields = t.fields(d.fields)
     if d.attachments:
-        fields.append(("附件", "\n".join(a["filename"] for a in d.attachments)))
+        fields.append((t.t("field.attachments"), "\n".join(a["filename"] for a in d.attachments)))
     await it.edit_original_response(
-        content=f"{bot.texts.t('common.confirm_hint')}\n{extra}".strip(),
-        embeds=fields_embeds(d_label(d), fields),
-        view=_view(bot, d, confirm_key, edit_cid),
-    )
-
-
-def d_label(d: Draft) -> str:
-    from core.store import KIND_LABEL
-    return KIND_LABEL[d.kind]
-
-
-def _view(bot, d: Draft, confirm_key: str, edit_cid: str):
-    from core.ui import view
-    return view(
-        btn(bot, f"confirm:{d.id}", confirm_key, "confirm_open", "success"),
-        btn(bot, edit_cid, "common.btn_edit", "edit"),
-        btn(bot, f"discard:{d.id}", "common.btn_cancel", "cancel"),
+        content=f"{t.t('common.confirm_hint')}\n{extra}".strip(),
+        embeds=fields_embeds(t.t(f"kind.{d.kind}"), fields),
+        view=view(
+            btn(bot, f"confirm:{d.id}", confirm_key, "confirm_open", "success", t),
+            btn(bot, edit_cid, "common.btn_edit", "edit", t=t),
+            btn(bot, f"discard:{d.id}", "common.btn_cancel", "cancel", t=t),
+        ),
     )
 
 
 async def show_retry(bot, it: discord.Interaction, message: str, edit_cid: str) -> None:
     """填寫內容有誤：保留已輸入的文字，給重新填寫按鈕 (需先 defer)。"""
-    from core.ui import view
-    await it.edit_original_response(content=message, embeds=[], view=view(btn(bot, edit_cid, "common.btn_retry", "retry", "primary")))
+    t = bot.texts.of(it)
+    await it.edit_original_response(content=message, embeds=[], view=view(btn(bot, edit_cid, "common.btn_retry", "retry", "primary", t)))
+
+
+def d_label(d: Draft) -> str:
+    """給客服看的類型名稱 (繁中)。"""
+    return KIND_LABEL[d.kind]

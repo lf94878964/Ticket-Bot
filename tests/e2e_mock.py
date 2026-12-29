@@ -21,6 +21,7 @@ ADMIN, MAINBOT = 500000000000000004, 800000000000000001
 ids = itertools.count(700000000000000000)
 channels, messages, members_of, files, callbacks, originals, commands = {}, {}, {}, {}, {}, {}, []
 removed, unknown, guild_bans = [], [], []
+locales = {}  # 使用者 → 介面語言
 eph = []  # 私密訊息上出現過的元件 (最新在後)
 members = {USER: [], STAFF: [ROLE], OWNER: [], USER2: [], ADMIN: [], MAINBOT: []}
 state = {"ws": None, "seq": 0}
@@ -149,7 +150,7 @@ def guild_payload():
     role = lambda i, n: {"id": str(i), "name": n, "permissions": "0", "position": 0, "color": 0, "hoist": False, "managed": False, "mentionable": True}
     return {"id": str(GUILD), "name": "G", "unavailable": False, "owner_id": str(OWNER), "roles": [role(GUILD, "@everyone"), role(ROLE, "support")],
             "emojis": [], "stickers": [], "features": [], "channels": [channels[PANEL], channels[BACKEND]], "threads": [],
-            "members": [{"user": user_obj(BOT), "roles": [], "joined_at": now_iso()}], "member_count": 6, "large": False, "joined_at": now_iso(),
+            "members": [{"user": user_obj(BOT), "roles": [], "joined_at": now_iso(), "flags": 0}], "member_count": 6, "large": False, "joined_at": now_iso(),
             "voice_states": [], "presences": [], "stage_instances": [], "guild_scheduled_events": [], "premium_tier": 0,
             "preferred_locale": "zh-TW", "verification_level": 0, "afk_timeout": 300}
 
@@ -189,11 +190,12 @@ async def until(cond, what, timeout=40):
     raise AssertionError(f"逾時: {what}\n未知路由: {unknown}")
 
 
-async def interact(uid, kind, data, channel=PANEL):
+async def interact(uid, kind, data, channel=PANEL, source=None):
     iid = next(ids); token = f"tok{iid}"
-    d = {"id": str(iid), "application_id": str(APP), "token": token, "type": kind, "data": data, "channel_id": str(channel), "version": 1}
+    d = {"id": str(iid), "application_id": str(APP), "token": token, "type": kind, "data": data, "channel_id": str(channel), "version": 1, "attachment_size_limit": 10485760, "locale": locales.get(uid, "zh-TW"),
+         "channel": channels.get(channel) or {"id": str(channel), "type": 1, "recipients": [user_obj(uid)]}}
     if channel == uid + 1000: d["user"] = user_obj(uid)
-    else: d["guild_id"] = str(GUILD); d["member"] = {"user": user_obj(uid), "roles": [str(r) for r in members.get(uid, [])], "permissions": "0"}
+    else: d["guild_id"] = str(GUILD); d["member"] = {"user": user_obj(uid), "roles": [str(r) for r in members.get(uid, [])], "permissions": "0", "flags": 0, "joined_at": now_iso()}
     if kind == 3:  # 元件互動一定帶有所在訊息 (DynamicItem 會用它重建 view)
         cid = data["custom_id"]
         comps = next((c for c in reversed(eph) if cid in list(find_ids(c))), None)
@@ -202,6 +204,7 @@ async def interact(uid, kind, data, channel=PANEL):
         else:
             allm = sorted((m for ms in messages.values() for m in ms), key=lambda m: int(m["id"]), reverse=True)
             d["message"] = next(m for m in allm if cid in list(find_ids(m["components"])))
+    if source: d["message"] = source  # 從訊息按鈕開的 modal，Discord 會附上原訊息
     os.environ["_CH"] = str(channel)
     await dispatch("INTERACTION_CREATE", d)
     await until(lambda: token in callbacks, f"callback {str(data)[:100]}")
@@ -249,7 +252,7 @@ def closed(th): md = channels[th]["thread_metadata"]; return md.get("locked") an
 
 async def say(uid, channel, content):
     await dispatch("MESSAGE_CREATE", {"id": str(next(ids)), "channel_id": str(channel), "guild_id": str(GUILD), "content": content,
-        "author": user_obj(uid), "member": {"roles": [str(r) for r in members.get(uid, [])], "joined_at": now_iso()}, "timestamp": now_iso(),
+        "author": user_obj(uid), "member": {"roles": [str(r) for r in members.get(uid, [])], "joined_at": now_iso(), "flags": 0}, "timestamp": now_iso(),
         "edited_timestamp": None, "tts": False, "mention_everyone": False, "mentions": [], "mention_roles": [], "attachments": [], "embeds": [], "pinned": False, "type": 0})
 
 
@@ -277,6 +280,7 @@ async def scenario(data_dir, tmp):
 
     await until(lambda: messages[PANEL] and commands, "面板與指令註冊")
     assert len([c for c in find_ids(messages[PANEL][0]["components"]) if c.startswith("panel:")]) == 4
+    assert "lang:panel" in list(find_ids(messages[PANEL][0]["components"]))
     assert {c["name"] for c in commands[0]} == {"客服", "客服管理"}
     print("✓ 啟動、面板、slash 指令同步")
     await say(OWNER, PANEL, "help"); await asyncio.sleep(2); print("MSGS", [m["content"][:20] for m in messages[PANEL]], flush=True)
@@ -287,7 +291,9 @@ async def scenario(data_dir, tmp):
     modal = await click(USER, cid_of(r, "ap_form:"))
     assert modal["type"] == 9 and len(modal["data"]["components"]) <= 5
     r = await submit(USER, modal, {"reason": "太短"}); assert "30" in text_of(r), r
+    modal = await click(USER, cid_of(r, "ap_form:"))
     r = await submit(USER, modal, {"reason": "理由" * 20}, upload=[("big.png", 9 * 1024 * 1024)]); assert "8MB" in text_of(r), r
+    modal = await click(USER, cid_of(r, "ap_form:"))
     r = await submit(USER, modal, {"reason": "理由" * 20, "note": "備註"}, upload=[("../證 據.png", 2000)])
     r = await click(USER, cid_of(r, "confirm:"))
     assert "已建立" in text_of(r), r
@@ -303,7 +309,7 @@ async def scenario(data_dir, tmp):
     r = await click(STAFF, "close:T000351", channel=th); assert "close_yes:T000351" in list(find_ids(r))
     await say(STAFF, th, "claim"); await asyncio.sleep(0.5); assert not any("接手" in c for c in contents(th))  # 客服預設不能用前綴
     await say(OWNER, th, "claim"); await until(lambda: ticket("T000351")["assignee"] == OWNER, "claim")
-    await interact(STAFF, 2, {"id": "1", "name": "客服", "type": 1, "options": [{"name": "發送", "type": 1, "options": [{"name": "內容", "type": 3, "value": "處理中"}]}]}, channel=th)
+    await interact(STAFF, 2, {"id": "1", "guild_id": str(GUILD), "name": "客服", "type": 1, "options": [{"name": "發送", "type": 1, "options": [{"name": "內容", "type": 3, "value": "處理中"}]}]}, channel=th)
     assert any("處理中" in (e.get("description") or "") for m in messages[th] for e in m["embeds"])
     await click(STAFF, "close_yes:T000351", channel=th)
     await until(lambda: closed(th), "關單完成", 120)
@@ -316,11 +322,16 @@ async def scenario(data_dir, tmp):
     assert any(a["filename"] == "T000351.html" for m in messages[BACKEND] for a in m["attachments"])
     print("✓ 關單 / chat_exporter 紀錄 / 後台 / 私訊 / 鎖定並封存")
 
+    original = dm["content"]
     r = await click(USER, "rate:T000351:4", channel=USER + 1000); assert r["type"] == 7
+    rated = r["data"]["content"]
+    assert rated.startswith(original) and "⭐⭐⭐⭐" in rated, rated
+    dm["content"] = rated  # 模擬 Discord 已更新該訊息
     r2 = await click(USER, "rate:T000351:1", channel=USER + 1000); assert "已填寫過" in text_of(r2)
     modal = await click(USER, "survey:T000351", channel=USER + 1000); assert modal["type"] == 9
     survey = "  服務很好\n<@everyone> 原文保留  "
-    await submit(USER, modal, {"survey": survey}, channel=USER + 1000)
+    r = await submit(USER, modal, {"survey": survey}, channel=USER + 1000, source=dm)
+    assert r["data"]["content"].startswith(rated) and "問卷已送出" in r["data"]["content"], r
     await until(lambda: ticket("T000351")["log_thread_id"] and messages[ticket("T000351")["log_thread_id"]], "問卷討論串")
     assert messages[ticket("T000351")["log_thread_id"]][-1]["content"] == survey
     r = await click(USER, "survey:T000351", channel=USER + 1000); assert "已填寫過" in text_of(r)
@@ -339,7 +350,9 @@ async def scenario(data_dir, tmp):
     modal = await interact(USER, 3, {"custom_id": "comp_type:s", "component_type": 3, "values": ["1"]})
     assert modal["type"] == 9 and len(modal["data"]["components"]) == 5
     r = await submit(USER, modal, {"target": "我", "amount": "12a"}, upload=[("a.png", 100)]); assert "數字" in text_of(r)
+    modal = await click(USER, cid_of(r, "comp_edit:"))
     r = await submit(USER, modal, {"target": "我", "amount": "500"}); assert "附件" in text_of(r)
+    modal = await click(USER, cid_of(r, "comp_edit:"))
     r = await submit(USER, modal, {"target": "我", "amount": "500"}, upload=[("a.png", 100)])
     confirm = cid_of(r, "confirm:")
     await click(USER, confirm)
@@ -352,6 +365,7 @@ async def scenario(data_dir, tmp):
     modal = await click(USER, cid_of(r, "pt_form:"))
     for link, word in [("https://example.com/x", "官方"), ("discord.gg/temp", "永久"), ("discord.gg/missing", "無法讀取")]:
         r = await submit(USER, modal, {"invite": link, "promo": "宣傳"}); assert word in text_of(r), r
+        modal = await click(USER, cid_of(r, "pt_form:"))
     r = await submit(USER, modal, {"invite": "https://discord.gg/good", "promo": "宣" * 1500})
     r = await click(USER, cid_of(r, "confirm:")); assert "已建立" in text_of(r)
     print("✓ 合作邀請驗證與開單")
@@ -431,7 +445,74 @@ async def scenario(data_dir, tmp):
             await until(lambda: ticket(tid)["status"] == "closed" and closed(th), "prefix close", 60)
             await asyncio.sleep(1); assert closed(th), "關單後不可再被訊息重新開啟"
     print("✓ 立即關單 / 還有問題 / 直接留言 / 指令關單保持封存")
+    await new_features(data_dir)
     assert not unknown, unknown
+
+
+async def new_features(data_dir):
+    def ticket(tid): return json.loads((data_dir / "ticket" / tid / "ticket.json").read_text())
+    def slash(uid, group, name, channel, **opts):
+        options = [{"name": k, "type": 3 if isinstance(v, str) else 4, "value": v} for k, v in opts.items()]
+        return interact(uid, 2, {"id": "1", "guild_id": str(GUILD), "name": group, "type": 1,
+                                 "options": [{"name": name, "type": 1, "options": options}]}, channel=channel)
+
+    # 日文使用者
+    J = 500000000000000030; members[J] = []; locales[J] = "ja"
+    r = await click(J, "lang:panel"); assert "サポートチケット" in r["data"]["embeds"][0]["title"], r
+    r = await click(J, "panel:other"); assert "入力してください" in text_of(r), r
+    modal = await click(J, cid_of(r, "ot_form:")); assert modal["data"]["title"] == "その他"
+    r = await submit(J, modal, {"subject": "s", "detail": "d"})
+    assert "件名" in r["embeds"][0]["description"], r
+    # 兩份草稿同時確認只能開一張
+    r2 = await click(J, "panel:other"); modal = await click(J, cid_of(r2, "ot_form:"))
+    r2 = await submit(J, modal, {"subject": "s2", "detail": "d2"})
+    before = len(threads())
+    await asyncio.gather(click(J, cid_of(r, "confirm:")), click(J, cid_of(r2, "confirm:")))
+    await asyncio.sleep(1)
+    assert len(threads()) == before + 1, "同類型只能開一張"
+    th = int(threads()[-1]["id"]); tid = threads()[-1]["name"].split("-")[0]
+    assert "スタッフ" in messages[th][0]["content"] and ticket(tid)["lang"] == "ja"
+    assert ["主旨", "詳細說明"] == [f[0] for f in ticket(tid)["fields"]][:2], "客服端固定繁中"
+    print("✓ 多語言 (日文) 與重複開單防護")
+
+    # 認領按鈕
+    r = await click(J, f"claim:{tid}", channel=th); assert "権限" in text_of(r), r
+    r = await click(STAFF, f"claim:{tid}", channel=th); assert "已認領" in text_of(r), r
+    r = await click(ADMIN, f"claim:{tid}", channel=th); assert str(STAFF) in text_of(r), r
+    assert ticket(tid)["assignee"] == STAFF and any("担当します" in m["content"] for m in messages[th])
+    print("✓ 認領按鈕")
+
+    # 罐頭回覆
+    await slash(STAFF, "客服", "範本", th, 名稱="補件")
+    assert any("日時が分かる" in (e.get("description") or "") for m in messages[th] for e in m["embeds"])
+    assert ticket(tid)["first_response_at"]
+    r = await slash(STAFF, "客服管理", "範本新增", th, 名稱="自訂", 內容="x"); assert "無權" in r["content"], r
+    r = await slash(ADMIN, "客服管理", "範本新增", th, 名稱="自訂", 內容="自訂內容"); assert "已儲存" in r["content"], r
+    await say(OWNER, th, "tpl 自訂")
+    await until(lambda: any("自訂內容" == e.get("description") for m in messages[th] for e in m["embeds"]), "custom reply")
+    print("✓ 罐頭回覆")
+
+    # 統計
+    r = await slash(ADMIN, "客服管理", "統計", PANEL, 天數=7); assert "客服單統計" in r["content"] and "開單" in r["content"], r
+    await say(OWNER, PANEL, "stats 30")
+    await until(lambda: any("近 30 天" in m["content"] for m in messages[PANEL]), "stats")
+    print("✓ 統計報表")
+
+    # 討論串附件備份：超過紀錄檔內嵌上限的檔案也要保存
+    aid = str(next(ids)); files[aid] = b"v" * (7 * 1024 * 1024)
+    msg = make_message(th, {"content": "影片"}, [], author=J)
+    msg["attachments"] = [{"id": aid, "filename": "video.mp4", "size": len(files[aid]), "url": f"{BASE}/cdn/{aid}",
+                           "proxy_url": f"{BASE}/cdn/{aid}", "content_type": "video/mp4"}]
+    await dispatch("MESSAGE_CREATE", {**msg, "guild_id": str(GUILD), "member": {"roles": [], "joined_at": now_iso(), "flags": 0}})
+    saved = data_dir / "ticket" / tid / "attachments" / "thread" / f"{aid}_video.mp4"
+    await until(lambda: saved.exists(), "即時備份")
+    saved.unlink()  # 模擬離線期間漏收，關單時要補存
+    await say(OWNER, th, "close 完成")
+    await until(lambda: ticket(tid)["status"] == "closed" and closed(th), "close", 90)
+    assert saved.stat().st_size == 7 * 1024 * 1024
+    dm = messages[J + 1000][-1]
+    assert "終了しました" in dm["content"], dm["content"]
+    print("✓ 附件備份、日文結案私訊")
 
 
 async def main():
@@ -444,7 +525,7 @@ async def main():
 
     tmp = pathlib.Path(tempfile.mkdtemp())
     cfg = (ROOT / "config.example.toml").read_text().replace("https://dcapi.murasamebot.com/ban.json", f"{BASE}/ban.json")
-    cfg = cfg.replace("start_number = 1 ", "start_number = 351 ").replace("main_bot_id = 0 ", f"main_bot_id = {MAINBOT} ").replace("auto_close_seconds = 30", "auto_close_seconds = 2")
+    cfg = cfg.replace("start_number = 1 ", "start_number = 351 ").replace("main_bot_id = 0 ", f"main_bot_id = {MAINBOT} ").replace("auto_close_seconds = 30", "auto_close_seconds = 2").replace('action = "both"', 'action = "ticket"')
     cfg += f'\n[endpoints]\napi = "{BASE}/api"\n'
     (tmp / "config.toml").write_text(cfg)
     shutil.copy(ROOT / "permissions.example.json", tmp / "permissions.json")
@@ -463,6 +544,7 @@ async def main():
         print('RECV', len(msg), flush=True); return await orig(self, msg)
     discord.gateway.DiscordWebSocket.received_message = rm
     task = asyncio.create_task(bot.start("test.token.value"))
+    task.add_done_callback(lambda t: __import__("traceback").print_exception(t.exception()) if not t.cancelled() and t.exception() else None)
     try:
         await scenario(tmp / "data", tmp)
         print("全部通過")

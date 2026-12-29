@@ -1,0 +1,199 @@
+# zh-CN：缺少的 key 會自動改用繁中 (zh-TW.toml)。emoji 只讀繁中檔。
+
+[panel]
+title = "千恋＊万花机器人客服单系统"
+body = """
+请依需求点击下方按钮开立客服单。
+
+<:lena_cry:1583435296718987264>违规申诉：对停权或其他处分提出申诉
+<:mura_fidgety:1583435281640464434>申请补偿：因非自身原因造成损失需要补偿
+<:yoshine_squee:1583435237633957889>合作申请：服务器/机器人合作洽谈
+<:yoshino_tired:1583435233594843146>其他案件：以上类别之外的问题
+
+漏洞反馈及建议请优先使用 `/report`，如果漏洞情况复杂、无法用该指令反馈，请点“其他案件”开单。
+
+开单前请先详阅使用与游玩守则。
+滥用客服单者将予以停权 + 公审批斗。
+开单前请针对要开单的种类详细阅读相关条款，可以节省彼此很多时间。
+[使用与游玩守则](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/3-%E4%BD%BF%E7%94%A8%E8%88%87%E9%81%8A%E7%8E%A9%E5%AE%88%E5%89%87) ． [补偿规则](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/8-%E8%A3%9C%E5%84%9F%E8%A6%8F%E5%89%87) ． [合作规则](https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/7-%E5%90%88%E4%BD%9C%E6%94%BF%E7%AD%96)
+"""
+btn_appeal = "违规申诉"
+btn_comp = "申请补偿"
+btn_partner = "合作申请"
+btn_other = "其他案件"
+
+[common]
+creating = "您有一张同类型客服单正在创建中，请稍候。"
+suspended = "您已被停止使用客服单系统。原因：{reason}"
+too_many = "您已有尚未结案的同类型客服单：{threads}"
+expired = "这份申请已失效，请回到面板重新操作。"
+no_permission = "您无权使用此功能。"
+error = "处理失败，请稍后再试或联系管理人员。"
+confirm_hint = "请确认以下内容，确认后才会正式开单。"
+too_large = "附件总大小超过 8MB，请压缩或减少文件后重新填写。"
+need_file = "请至少上传一个附件。"
+bad_amount = "金额只能填数字（最多 12 位）。"
+too_short = "“{field}”字数需在 {min} 到 {max} 字之间（当前 {len} 字）。"
+opened = "客服单已创建：<#{thread}>"
+btn_retry = "重新填写"
+btn_edit = "修改内容"
+btn_cancel = "取消"
+cancelled = "已取消。"
+agree_label = "同意事项（必选）"
+agree_tz = "我同意若未说明时区，由管理员默认为 UTC+8 时区"
+
+[appeal]
+process = """
+**申诉流程**
+1. 仅受处分本人可申诉；子账户申诉需附上与受处分账号的关联证明。服务器申诉须由拥有管理员权限者提出并证明身份。
+2. 期限：自处分日次日 00:00（UTC+8）起 {days} 天内。
+3. 举证：请附上能支持您理由的截图或文件（最多 10 个，合计 8MB），例如完整对话截图、时间点、相关消息链接。
+4. 按“确认开单申诉”创建客服单后，可在子区内补充资料。
+5. 结果可能为撤销、维持、变更或驳回；相同理由不得重复申诉。
+6. 若因开小号违规被处分，但您认为与对方并非同一人持有的账号，请附上证明（例如你们之间的对话截图），否则以原处分为准。
+<https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/3-%E4%BD%BF%E7%94%A8%E8%88%87%E9%81%8A%E7%8E%A9%E5%AE%88%E5%89%87>
+"""
+info = "**停权原因**：{reason}\n**停权时间**：<t:{at}:F>\n**申诉期限**：<t:{deadline}:F> 前"
+eligible = "您目前在申诉期限内，可提出申诉。"
+no_record = "查无您的停权记录，无法提出一般申诉。"
+expired_window = "已超过申诉期限，无法提出一般申诉。"
+blocked = "此处分注明不可申诉，无法提出一般申诉。"
+fetch_failed = "目前无法获取停权数据，请稍后再试。"
+special_warning = "除非确有特殊情况并经开发团队核准特例申诉，使用“特殊事由申诉”的案件一律驳回。"
+btn_fill = "填写申诉材料"
+btn_special = "特殊事由申诉"
+modal_title = "违规申诉"
+modal_special_title = "特殊事由申诉"
+reason = "申诉理由"
+special_reason = "为何申请特殊事由申诉"
+special_reason_desc = "请详细说明，50 到 300 字。非特殊情况一律驳回。"
+evidence = "相关证据（选填）"
+evidence_desc = "最多 10 个附件，合计 8MB"
+note = "备注（选填）"
+agree = "我已详细阅读并同意使用与游玩守则附则B申诉规则"
+confirm = "确认开单申诉"
+
+[comp]
+intro = """
+**补偿申请**
+1. 请先选择补偿种类，再填写资料。须附上至少一项图片证据。
+2. 请先详阅补偿申请规定。
+<https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/8-%E8%A3%9C%E5%84%9F%E8%A6%8F%E5%89%87>
+"""
+select = "选择补偿种类"
+types = ["柚子币补偿申请", "傻币补偿申请", "投票奖励未发放补偿申请", "其他补偿申请"]
+modal_title = "申请补偿"
+target = "申请补偿的理由（例：赌博卡住）"
+period = "发生时间段（选填）"
+amount = "欲申请的柚子币金额（选填）"
+amount_yuzu = "欲申请的柚子币金额"
+amount_silly = "欲申请的傻币金额"
+amount_required = "柚子币／傻币补偿必须填写大于 0 的金额。"
+evidence = "图片证据"
+evidence_desc = "至少 1 个、最多 10 个，合计 8MB"
+agree = "我已详细阅读并同意补偿规则"
+confirm = "确认开单申请补偿"
+
+[partner]
+intro = """
+**合作申请**
+1. 邀请链接须为 Discord 官方永久邀请链接。
+2. 请先详阅合作规范。
+<https://murasamebot.com/docs/999-%E6%B3%95%E5%BE%8B%E6%A2%9D%E6%AC%BE/7-%E5%90%88%E4%BD%9C%E6%94%BF%E7%AD%96>
+"""
+btn_fill = "填写合作申请"
+modal_title = "合作申请"
+invite = "合作服务器永久邀请链接"
+promo = "合作宣传文"
+agree_rules = "我已详细阅读并同意合作规范"
+agree_rep = "我是该服务器的合作代表"
+bad_link = "邀请链接格式不正确，仅接受 discord.gg 或 discord.com/invite 官方链接。"
+invalid_invite = "无法读取此邀请链接，请确认链接有效且指向服务器。"
+not_permanent = "此邀请链接有使用期限（{expires}），请改为永久邀请链接后重新提交。"
+confirm = "确认开单申请合作"
+
+[other]
+intro = "请填写您要询问或反馈的事项。"
+btn_fill = "填写内容"
+modal_title = "其他案件"
+subject = "主题"
+detail = "详细说明"
+evidence = "附件（选填）"
+evidence_desc = "最多 10 个附件，合计 8MB"
+confirm = "确认开单"
+
+[followup]
+ask = "<@{user}> 补偿已入账。请问还有其他问题吗？\n{seconds} 秒内未回应将视为已解决并自动关单。"
+btn_done = "没有问题，请立即关单"
+btn_more = "还有其他问题"
+only_opener = "只有开单者可以使用这个按钮。"
+expired = "这个询问已经结束。"
+reason_done = "补偿已完成，开单者确认没有其他问题"
+reason_timeout = "补偿已完成，开单者超时未回应，自动关单"
+
+[ticket]
+welcome = "客服人员将尽快回复您的问题，请稍等。您可以在此子区继续输入更多信息。\n\n### 客服人员服务时间（UTC+8）\n- 平日：10:00 ~ 22:30\n- 假日：10:00 ~ 22:00\n-# 以上时间仅供参考，客服人员也是人，请勿催促。"
+claimed = "<@{user}> 已接手此客服单。"
+transferred = "此客服单已交接给 <@{user}>。"
+staff_reply = "客服回复"
+closing = "客服单关闭中，正在生成对话记录。"
+already_closed = "这张客服单已经关闭或正在关闭中。"
+left_reason = "开单者已退出服务器"
+left_ban_reason = "开单期间退出服务器，视为滥用客服予以停权"
+
+[feedback]
+no_reason = "未填写"
+dm = "您的客服单 {id}（{kind}）已结案。\n关单原因：{reason}\n\n请点击星数评价本次客服服务态度。"
+rated = "感谢您的评价：{stars}\n欢迎再填写事后问卷。"
+btn_survey = "填写问卷调查"
+modal_title = "事后问卷"
+question = "对本次客服单的感想或建议"
+done = "感谢您的反馈，问卷已提交。"
+used = "此项目已填写过。"
+
+[kind]
+appeal = "违规申诉"
+special = "特殊事由申诉"
+comp = "申请补偿"
+partner = "合作申请"
+other = "其他案件"
+
+[field]
+ban_reason = "停权原因"
+ban_at = "停权时间"
+ban_record = "停权记录"
+no_record = "查无记录"
+note = "备注"
+agree = "同意事项"
+comp_target = "申请补偿理由"
+comp_type = "申请补偿种类"
+period = "发生时间段"
+amount_yuzu = "柚子币金额"
+amount_silly = "傻币金额"
+guild_name = "服务器名称"
+guild_id = "服务器 ID"
+members = "服务器人数"
+about = "约 {n} 人"
+unknown = "未知"
+invite_expiry = "邀请期限"
+permanent = "永久"
+invite = "邀请链接"
+subject = "主题"
+detail = "详细说明"
+attachments = "附件"
+
+[replies.received]
+title = "已收到"
+text = "您好，我们已收到您的客服单，正在确认中，请稍候。"
+[replies.need_proof]
+title = "補件"
+text = "请补充完整的截图或相关文件（包含时间点），以便我们确认。"
+[replies.more_info]
+title = "詢問詳情"
+text = "请详细说明发生的时间、操作步骤与看到的结果。"
+[replies.escalated]
+title = "轉交確認"
+text = "此问题需要转交相关人员确认，处理时间会较长，有结果后会在此回复您。"
+[replies.resolved]
+title = "處理完成"
+text = "您的问题已处理完成。若没有其他问题，我们将关闭这张客服单。"

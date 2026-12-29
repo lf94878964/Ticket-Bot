@@ -19,10 +19,10 @@ async def ask(bot, t) -> None:
     seconds = bot.cfg.auto_close_seconds
     thread = await bot.channel_of(t.thread_id)
     await thread.send(
-        bot.texts.f("followup.ask", user=t.opener_id, seconds=seconds),
+        bot.texts.of(t.lang).f("followup.ask", user=t.opener_id, seconds=seconds),
         allowed_mentions=mentions(users=[t.opener_id]),
-        view=view(btn(bot, f"fu_done:{t.id}", "followup.btn_done", "followup_done", "success"),
-                  btn(bot, f"fu_more:{t.id}", "followup.btn_more", "followup_more")),
+        view=view(btn(bot, f"fu_done:{t.id}", "followup.btn_done", "followup_done", "success", bot.texts.of(t.lang)),
+                  btn(bot, f"fu_more:{t.id}", "followup.btn_more", "followup_more", t=bot.texts.of(t.lang))),
     )
     deadline = now() + seconds  # 訊息送出後才開始計時
     bot.store.update(t.id, lambda x: setattr(x, "followup_deadline", deadline))
@@ -35,7 +35,7 @@ def _start_timer(bot, tid: str, deadline: int, wait: float) -> None:
         try:
             bot_id = bot.user.id
             if _claim(bot, tid, deadline, bot_id, "逾時未回應"):
-                await closing.close_ticket(bot, tid, bot_id, bot.texts.t("followup.reason_timeout"))
+                await closing.close_ticket(bot, tid, bot_id, bot.texts.t("followup.reason_timeout"), "followup.reason_timeout")
         except Exception:
             log.exception("%s 自動關單失敗", tid)
     task = asyncio.create_task(run())
@@ -63,7 +63,7 @@ async def _is_opener(bot, it, tid: str) -> bool:
     t = bot.store.get(tid)
     if t and t.opener_id == it.user.id:
         return True
-    await say(it, bot.texts.t("followup.only_opener"))
+    await say(it, bot.texts.of(it).t("followup.only_opener"))
     return False
 
 
@@ -72,9 +72,9 @@ async def done(bot, it: discord.Interaction, tid: str) -> None:
     if not await _is_opener(bot, it, tid):
         return
     if not _claim(bot, tid, None, it.user.id, "確認沒有其他問題"):
-        return await say(it, bot.texts.t("followup.expired"))
-    await say(it, bot.texts.t("ticket.closing"))
-    await closing.close_ticket(bot, tid, it.user.id, bot.texts.t("followup.reason_done"))
+        return await say(it, bot.texts.of(it).t("followup.expired"))
+    await say(it, bot.texts.of(it).t("ticket.closing"))
+    await closing.close_ticket(bot, tid, it.user.id, bot.texts.t("followup.reason_done"), "followup.reason_done")
 
 
 async def notify_support(bot, thread_id: int) -> None:
@@ -89,7 +89,7 @@ async def more(bot, it: discord.Interaction, tid: str) -> None:
     if not await _is_opener(bot, it, tid):
         return
     if not _claim(bot, tid, None, it.user.id, "還有其他問題"):
-        return await say(it, bot.texts.t("followup.expired"))
+        return await say(it, bot.texts.of(it).t("followup.expired"))
     await it.response.edit_message(view=None)  # 移除按鈕後通知客服
     await notify_support(bot, it.channel_id)
 

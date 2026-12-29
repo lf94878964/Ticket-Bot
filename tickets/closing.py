@@ -23,7 +23,7 @@ def _confirm(bot, yes_cid: str, text_key: str) -> dict:
 
 @route("dismiss")
 async def dismiss(bot, it, _):
-    await it.response.edit_message(content=bot.texts.t("common.cancelled"), view=None)
+    await it.response.edit_message(content=bot.texts.of(it).t("common.cancelled"), view=None)
 
 
 class CloseReasonModal(BaseModal):
@@ -76,14 +76,15 @@ async def close_reason_btn(bot, it, tid):
         await it.response.send_modal(CloseReasonModal(bot, tid))
 
 
-async def _do(bot, it, tid: str, perm: str, reason: str | None, suspend: bool = False) -> None:
+async def _do(bot, it, tid: str, perm: str, reason_key: str | None, suspend: bool = False) -> None:
     ticket = await _guard(bot, it, tid, perm)
     if not ticket:
         return
     await it.response.edit_message(content=bot.texts.t("ticket.closing"), view=None)
     if suspend:
         await _suspend_opener(bot, ticket, it.user.id)
-    await close_ticket(bot, tid, it.user.id, reason)
+    reason = bot.texts.t(reason_key) if reason_key else None
+    await close_ticket(bot, tid, it.user.id, reason, reason_key)
 
 
 @route("close_yes")
@@ -93,12 +94,12 @@ async def close_yes(bot, it, tid):
 
 @route("lclose_yes")
 async def lclose_yes(bot, it, tid):
-    await _do(bot, it, tid, "close", "開單者已退出伺服器")
+    await _do(bot, it, tid, "close", "ticket.left_reason")
 
 
 @route("lban_yes")
 async def lban_yes(bot, it, tid):
-    await _do(bot, it, tid, "left_suspend", bot.texts.t("ticket.left_ban_reason"), suspend=True)
+    await _do(bot, it, tid, "left_suspend", "ticket.left_ban_reason", suspend=True)
 
 
 async def _suspend_opener(bot, t, by: int) -> None:
@@ -111,7 +112,7 @@ async def _suspend_opener(bot, t, by: int) -> None:
     bot.store.update(t.id, lambda x: x.log_action(by, f"停權開單者: {reason}"))
 
 
-async def close_ticket(bot, tid: str, by: int, reason: str | None) -> bool:
+async def close_ticket(bot, tid: str, by: int, reason: str | None, reason_key: str | None = None) -> bool:
     """回傳 False 代表該單不是開啟中 (避免重複關單)。"""
     def claim(t):
         if t.status != "open":
@@ -120,14 +121,14 @@ async def close_ticket(bot, tid: str, by: int, reason: str | None) -> bool:
     if bot.store.update(tid, claim) is None:
         return False
     try:
-        await _finish(bot, bot.store.get(tid), by, reason)
+        await _finish(bot, bot.store.get(tid), by, reason, reason_key)
         return True
     except Exception:
         bot.store.update(tid, lambda t: setattr(t, "status", "open") if t.status == "closing" else False)  # 讓客服可以再按一次
         raise
 
 
-async def _finish(bot, ticket, by: int, reason: str | None) -> None:
+async def _finish(bot, ticket, by: int, reason: str | None, reason_key: str | None) -> None:
     thread = await bot.channel_of(ticket.thread_id)
     try:  # 開單者已退群時移除會失敗，屬正常
         await thread.remove_user(discord.Object(ticket.opener_id))
@@ -137,6 +138,7 @@ async def _finish(bot, ticket, by: int, reason: str | None) -> None:
 
     def done(t):
         t.status, t.closed_at, t.closed_by, t.close_reason = "closed", now(), by, reason
+        t.close_reason_key = reason_key
         t.log_action(by, "關單")
     closed = bot.store.update(ticket.id, done)
 

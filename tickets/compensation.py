@@ -8,19 +8,17 @@ from core.ui import BaseModal, RouteSelect, agree_field, route, say, text_field,
 from . import forms
 
 CURRENCIES = ["yuzu", "silly"]  # 對應 comp.types 的前兩項；其餘種類沒有批准按鈕
-COIN_NAMES = {"yuzu": "柚子幣", "silly": "傻幣"}
 
 
 async def start(bot, it: discord.Interaction) -> None:
-    t = bot.texts
+    t = bot.texts.of(it)
     options = [discord.SelectOption(label=s, value=str(i)) for i, s in enumerate(t.list("comp.types"))]
     select = RouteSelect(discord.ui.Select(custom_id="comp_type:s", placeholder=t.t("comp.select"), options=options))
     await it.response.send_message(t.t("comp.intro"), view=view(select), ephemeral=True)
 
 
 class CompModal(BaseModal):
-    def __init__(self, bot, d: Draft):
-        t = bot.texts
+    def __init__(self, bot, d: Draft, t):
         super().__init__(bot, title=t.t("comp.modal_title"))
         self.draft_id = d.id
         self.target, lab = text_field(t.t("comp.target"), custom_id="target", max_len=100, default=d.inputs.get("target"))
@@ -33,11 +31,11 @@ class CompModal(BaseModal):
         self.add_item(lab)
         self.evidence, lab = upload_field(t.t("comp.evidence"), t.t("comp.evidence_desc"), required=True)
         self.add_item(lab)
-        self.agree, lab = agree_field(bot, [t.t("comp.agree"), t.t("common.agree_tz")])
+        self.agree, lab = agree_field(t, [t.t("comp.agree"), t.t("common.agree_tz")])
         self.add_item(lab)
 
     async def on_submit(self, it: discord.Interaction) -> None:
-        bot, t = self.bot, self.bot.texts
+        bot, t = self.bot, self.bot.texts.of(it)
         await it.response.defer(ephemeral=True)
         d = bot.store.draft(self.draft_id, it.user.id)
         if d is None:
@@ -56,12 +54,12 @@ class CompModal(BaseModal):
             return await forms.show_retry(bot, it, t.t("common.need_file"), retry)
         if not await forms.save_attachments(bot, d, files):
             return await forms.show_retry(bot, it, t.t("common.too_large"), retry)
-        d.fields = [("申請補償對象", target), ("申請補償種類", d.inputs.get("type", ""))]
+        d.fields = [("field.comp_target", target), ("field.comp_type", {"item": ["comp.types", d.inputs["type_index"]]})]
         if period:
-            d.fields.append(("發生時間段", period))
+            d.fields.append(("field.period", period))
         if amount:
-            d.fields.append((f"{COIN_NAMES.get(currency, '柚子幣')}金額", amount))
-        d.fields.append(("同意事項", f"{t.t('comp.agree')}\n{t.t('common.agree_tz')}"))
+            d.fields.append((f"field.amount_{currency or 'yuzu'}", amount))
+        d.fields.append(("field.agree", {"keys": ["comp.agree", "common.agree_tz"]}))
         d.ready = True
         await forms.show_confirm(bot, it, d, "comp.confirm", retry)
 
@@ -69,22 +67,24 @@ class CompModal(BaseModal):
 @route("comp_type")
 async def type_selected(bot, it: discord.Interaction, _: str) -> None:
     """下拉選單選完直接開 modal (modal 最多 5 個欄位，種類只能放在這一步)。"""
-    types = bot.texts.list("comp.types")
+    t = bot.texts.of(it)
     try:
         index = int(it.data["values"][0])
-        name = types[index]
+        if not 0 <= index < len(bot.texts.list("comp.types")):
+            raise IndexError
     except (KeyError, IndexError, ValueError):
-        return await say(it, bot.texts.t("common.expired"))
+        return await say(it, t.t("common.expired"))
     d = bot.store.new_draft(it.user.id, "comp")
-    d.inputs["type"] = name
+    d.inputs["type_index"] = index
     if index < len(CURRENCIES):
         d.inputs["currency"] = CURRENCIES[index]
-    await it.response.send_modal(CompModal(bot, d))
+    await it.response.send_modal(CompModal(bot, d, t))
 
 
 @route("comp_edit")
 async def edit(bot, it: discord.Interaction, draft_id: str) -> None:
+    t = bot.texts.of(it)
     d = bot.store.draft(draft_id, it.user.id)
     if d is None:
-        return await say(it, bot.texts.t("common.expired"))
-    await it.response.send_modal(CompModal(bot, d))
+        return await say(it, t.t("common.expired"))
+    await it.response.send_modal(CompModal(bot, d, t))

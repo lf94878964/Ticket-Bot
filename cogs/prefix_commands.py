@@ -22,6 +22,8 @@ HELP = """\
 `claim` 認領　`info` 資訊　`send <內容>` 以客服身分發送
 `add <@人>`　`remove <@人>`　`transfer <@客服>`
 `close [原因]` 關單
+`tpl [名稱]` 罐頭回覆 (不填列出全部)　`tpl add <名稱> <內容>`　`tpl remove <名稱>`
+`stats [天數]` 統計報表
 `history <@人>`　`suspend <@人> [原因]`　`unsuspend <@人>`
 `staff add <@人> <admin|support>`　`staff remove <@人>`　`staff list`"""
 
@@ -47,9 +49,9 @@ class PrefixCommands(commands.Cog):
             return False
         return self.bot.level(ctx.author.id, roles_of(ctx.author)) >= self.bot.perms.prefix_min_level
 
-    async def _go(self, ctx: commands.Context, name: str, **kw) -> None:
+    async def _go(self, ctx: commands.Context, action: str, **kw) -> None:
         c = Ctx(ctx.author.id, roles_of(ctx.author), ctx.channel.id)
-        text, after = await actions.run(self.bot, c, name, **kw)
+        text, after = await actions.run(self.bot, c, action, **kw)
         try:
             await ctx.reply(truncate(text, 2000), mention_author=False)
         except discord.HTTPException:
@@ -96,6 +98,22 @@ class PrefixCommands(commands.Cog):
 
     @commands.command(name="unsuspend")
     async def unsuspend(self, ctx, user: UserId): await self._go(ctx, "unsuspend", user=user)
+
+    @commands.command(name="stats")
+    async def stats(self, ctx, days: int = 7): await self._go(ctx, "stats", days=days)
+
+    @commands.group(name="tpl", invoke_without_command=True)
+    async def tpl(self, ctx, *, name: str = ""):
+        if name.strip():
+            await self._go(ctx, "reply", name=name.strip())
+        else:
+            await self._go(ctx, "reply_list")
+
+    @tpl.command(name="add")
+    async def tpl_add(self, ctx, name: str, *, text: str): await self._go(ctx, "reply_add", name=name, text=text)
+
+    @tpl.command(name="remove")
+    async def tpl_remove(self, ctx, *, name: str): await self._go(ctx, "reply_remove", name=name.strip())
 
     @commands.group(name="staff", invoke_without_command=True)
     async def staff(self, ctx):

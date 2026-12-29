@@ -47,6 +47,9 @@ class Ticket:
     requested_amount: int | None = None
     compensation: dict | None = None  # status pending/done/failed, amount, approved_by, sent_at, code
     followup_deadline: int | None = None
+    lang: str = "zh-TW"  # 開單者的介面語言
+    first_response_at: int | None = None
+    close_reason_key: str | None = None  # 系統產生的關單原因，私訊時可翻譯
 
     @property
     def label(self) -> str:
@@ -95,6 +98,12 @@ class Store:
             pass
         self.suspended: dict[int, dict] = {int(k): v for k, v in staff.get("suspended", {}).items()}
         self.panel_message_id: int | None = staff.get("panel_message_id")
+        self.last_report: str | None = staff.get("last_report")
+        try:
+            self.replies: dict[str, str] = json.loads((self.root / "replies.json").read_text("utf-8"))
+        except FileNotFoundError:
+            self.replies = {}
+        self.creating: dict[tuple, int] = {}  # (使用者, 類型) → 正在建立中的單數
 
     # ── 工單 ─────────────────────────────────────────────
     def ticket_dir(self, tid: str) -> Path:
@@ -170,7 +179,7 @@ class Store:
     # ── 客服停權 / 面板 ──────────────────────────────────
     def _save_staff(self) -> None:
         write_json(self.root / "staff.json", {"suspended": {str(k): v for k, v in self.suspended.items()},
-                                              "panel_message_id": self.panel_message_id})
+                                              "panel_message_id": self.panel_message_id, "last_report": self.last_report})
 
     def suspend(self, user: int, by: int, reason: str) -> None:
         self.suspended[user] = {"reason": reason, "by": by, "at": now()}
@@ -179,6 +188,18 @@ class Store:
     def unsuspend(self, user: int) -> None:
         self.suspended.pop(user, None)
         self._save_staff()
+
+    def set_last_report(self, week: str) -> None:
+        self.last_report = week
+        self._save_staff()
+
+    def save_reply(self, name: str, text: str | None) -> None:
+        """text=None 代表刪除。"""
+        if text is None:
+            self.replies.pop(name, None)
+        else:
+            self.replies[name] = text
+        write_json(self.root / "replies.json", self.replies)
 
     def set_panel_message(self, mid: int | None) -> None:
         self.panel_message_id = mid

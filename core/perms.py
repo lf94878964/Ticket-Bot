@@ -19,6 +19,9 @@ class Level(IntEnum):
         return {0: "一般使用者", 1: "客服", 2: "管理員", 3: "總管理員"}[int(self)]
 
 
+# permissions.json 沒寫到的新動作用這裡的預設，舊設定檔不用修改
+_DEFAULT_ACTIONS = {"stats": Level.ADMIN, "reply_manage": Level.ADMIN}
+
 _ID_LISTS = ("super_admins", "admins", "supports", "admin_roles", "support_roles")
 _KNOWN = set(_ID_LISTS) | {"prefix_min_level", "actions"}
 
@@ -66,7 +69,7 @@ class Permissions:
         return Level.NONE
 
     def required(self, action: str) -> Level:
-        return self.data["actions"].get(action, Level.SUPER)
+        return self.data["actions"].get(action, _DEFAULT_ACTIONS.get(action, Level.SUPER))
 
     @property
     def prefix_min_level(self) -> Level:

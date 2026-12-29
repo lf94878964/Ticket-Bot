@@ -37,13 +37,13 @@ async def _dispatch(it: discord.Interaction, cid: str) -> None:
     handler = ROUTES.get(action)
     if handler is None:
         log.warning("沒有處理函式: %s", cid)
-        return await say(it, it.client.texts.t("common.error"))
+        return await say(it, it.client.texts.of(it).t("common.error"))
     try:
         await handler(it.client, it, *rest.split(":"))
     except Exception:
         log.exception("處理 %s 失敗", cid)
         try:
-            await say(it, it.client.texts.t("common.error"))
+            await say(it, it.client.texts.of(it).t("common.error"))
         except discord.HTTPException:
             pass
 
@@ -76,9 +76,9 @@ def btn_text(bot, cid: str, label: str, emoji: str | None = None, style: str = "
     return Route(ui.Button(custom_id=cid, label=label, emoji=bot.texts.emoji(emoji), style=STYLE[style]))
 
 
-def btn(bot, cid: str, label_key: str, emoji: str | None = None, style: str = "secondary") -> Route:
+def btn(bot, cid: str, label_key: str, emoji: str | None = None, style: str = "secondary", t=None) -> Route:
     """文字來自 texts 的 label_key，emoji 來自 [emoji].{emoji}。"""
-    return btn_text(bot, cid, bot.texts.t(label_key), emoji, style)
+    return btn_text(bot, cid, (t or bot.texts).t(label_key), emoji, style)
 
 
 def link_btn(bot, url: str, label_key: str, emoji: str | None = None) -> ui.Button:
@@ -100,7 +100,7 @@ class BaseModal(ui.Modal):
     async def on_error(self, interaction: discord.Interaction, error: Exception) -> None:
         log.error("modal 失敗", exc_info=error)
         try:
-            await say(interaction, self.bot.texts.t("common.error"))
+            await say(interaction, self.bot.texts.of(interaction).t("common.error"))
         except discord.HTTPException:
             pass
 
@@ -116,11 +116,11 @@ def text_field(text: str, *, custom_id: str, paragraph=False, required=True, min
     return inp, label(text, inp, description)
 
 
-def agree_field(bot, texts: list[str]) -> tuple[ui.CheckboxGroup, ui.Label]:
+def agree_field(t, texts: list[str]) -> tuple[ui.CheckboxGroup, ui.Label]:
     """單一 checkbox 無法設為必填，改用 checkbox group 並要求全部勾選。"""
     opts = [discord.CheckboxGroupOption(label=s[:100], value=str(i)) for i, s in enumerate(texts)]
     group = ui.CheckboxGroup(custom_id="agree", options=opts, required=True, min_values=len(opts), max_values=len(opts))
-    return group, label(bot.texts.t("common.agree_label"), group)
+    return group, label(t.t("common.agree_label"), group)
 
 
 def upload_field(text: str, description: str, *, required: bool) -> tuple[ui.FileUpload, ui.Label]:

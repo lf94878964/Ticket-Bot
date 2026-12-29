@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 # 按鈕處理函式靠 import 時註冊；全部都要在啟動時載入，重啟後舊訊息上的按鈕才有效
 TICKET_MODULES = ["appeal", "approve", "backend", "closing", "compensation", "feedback", "followup",
-                  "leave", "opening", "other", "panel", "partnership"]
+                  "leave", "opening", "other", "panel", "partnership", "claim", "stats"]
 EXTENSIONS = ["cogs.events", "cogs.staff_commands", "cogs.prefix_commands"]
 
 
@@ -104,6 +104,11 @@ class TicketBot(commands.Bot):
     async def _housekeeping(self) -> None:
         while True:
             self.store.purge_drafts(24 * 3600)
+            try:
+                from tickets import stats
+                await stats.weekly(self)
+            except Exception:
+                log.exception("週報發送失敗")
             await asyncio.sleep(3600)
 
     async def close(self) -> None:
@@ -114,7 +119,7 @@ class TicketBot(commands.Bot):
     async def _tree_error(self, it: discord.Interaction, error: app_commands.AppCommandError) -> None:
         log.error("slash 指令失敗", exc_info=error)
         try:
-            msg = self.texts.t("common.error")
+            msg = self.texts.of(it).t("common.error")
             if it.response.is_done():
                 await it.edit_original_response(content=msg)
             else:
